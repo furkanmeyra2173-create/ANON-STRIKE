@@ -1,0 +1,84 @@
+name: Import ANON STRIKE Drive models
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  import-models:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout project
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+
+      - name: Download shared Google Drive assets
+        run: |
+          set -euo pipefail
+          python -m pip install --disable-pip-version-check gdown
+          mkdir -p /tmp/anon-strike-drive assets/imported_models
+          gdown --fuzzy "https://drive.google.com/file/d/1ataWQWZSSLO0lBu3192lq7o_rZjd6iGo/view" -O /tmp/anon-strike-drive/cs2_terrorist.glb
+          gdown --fuzzy "https://drive.google.com/file/d/1KZgdW7mSejGpJjn0gu8gyD9ucy5Hl_lT/view" -O /tmp/anon-strike-drive/desert_eagle__first_person_animations.glb
+          gdown --fuzzy "https://drive.google.com/file/d/1aJjHWLKOdcKSAGRnrrjBNDAetbVLTjdQ/view" -O /tmp/anon-strike-drive/fps_ak_animated.glb
+          gdown --fuzzy "https://drive.google.com/file/d/1JcetxgM-Jw4QEW8qFWNqjXrGyyUxMNh6/view" -O /tmp/anon-strike-drive/knife_animated.glb
+          gdown --fuzzy "https://drive.google.com/file/d/1nS6VCGI7rjOC0f-6FN9dPpQmQ5d5RR5k/view" -O /tmp/anon-strike-drive/sas__cs2_agent_model_blue.glb
+          gdown --fuzzy "https://drive.google.com/file/d/1PLH5pBAkNSIpBTAC9GJgfI5DNE5lZo0b/view" -O /tmp/anon-strike-drive/ANON_STRIKE_GODOT4_V11_WEAPONS_MODELS.zip
+
+      - name: Validate and extract model pack
+        shell: bash
+        run: |
+          set -euo pipefail
+          for f in /tmp/anon-strike-drive/*.glb; do
+            test -s "$f"
+            test "$(head -c 4 "$f")" = "glTF"
+          done
+          mkdir -p assets/imported_models/weapon_pack
+          unzip -q /tmp/anon-strike-drive/ANON_STRIKE_GODOT4_V11_WEAPONS_MODELS.zip -d /tmp/anon-strike-drive/weapon_pack
+          cp /tmp/anon-strike-drive/*.glb assets/imported_models/
+          # Keep the archive's original directory structure and supporting textures.
+          cp -a /tmp/anon-strike-drive/weapon_pack/. assets/imported_models/weapon_pack/
+          # Avoid GitHub's 100 MB per-file limit.
+          oversized="$(find assets/imported_models -type f -size +95M -print)"
+          if [ -n "$oversized" ]; then
+            echo "Files exceed the safe GitHub file-size limit:"
+            echo "$oversized"
+            exit 1
+          fi
+          echo "Imported model files:"
+          find assets/imported_models -type f -printf '%p (%s bytes)\n' | sort
+
+      - name: Add import notes
+        run: |
+          cat > assets/imported_models/DRIVE_ASSETS_README.txt <<'EOF'
+          ANON STRIKE - Google Drive model imports
+          
+          Source folder: https://drive.google.com/drive/folders/1cfgG5Dop6X8f4at46ZWaiklwDv0FsVrQ
+          
+          Direct GLB files:
+          - cs2_terrorist.glb
+          - sas__cs2_agent_model_blue.glb
+          - fps_ak_animated.glb
+          - desert_eagle__first_person_animations.glb
+          - knife_animated.glb
+          
+          The supplied weapon pack is extracted under weapon_pack/ with its internal
+          directory structure and supporting files preserved. These assets are staged
+          separately from the existing game assets; Godot scene integration and
+          animation/scale/orientation validation are still required.
+          EOF
+
+      - name: Commit imported models
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/imported_models
+          if git diff --cached --quiet; then
+            echo "No new model files to commit."
+          else
+            git commit -m "Import ANON STRIKE character and weapon GLB models"
+            git push
+          fi
