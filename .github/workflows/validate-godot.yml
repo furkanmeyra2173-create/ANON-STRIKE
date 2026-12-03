@@ -30,6 +30,7 @@ jobs:
           unzip -q /tmp/godot.zip -d /tmp/godot
           chmod +x /tmp/godot/Godot_v4.3-stable_linux.x86_64
           echo "/tmp/godot" >> "$GITHUB_PATH"
+          ln -sf /tmp/godot/Godot_v4.3-stable_linux.x86_64 /usr/local/bin/godot
 
       - name: Import assets and parse project
         run: |
