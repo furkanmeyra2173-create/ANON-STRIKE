@@ -182,7 +182,6 @@ func _load_weapon_model(path: String) -> void:
 	var setup := RFWeaponSetup.new()
 	setup.enable_collider = false  # viewmodel — no world collision
 	instance.add_child(setup)
-	setup.configure_weapon()
 	setup.strip_colliders()
 	# Orient typical weapon mesh for FPS (models face +Z, barrel along +Z)
 	instance.rotation_degrees = Vector3(0.0, 180.0, 0.0)
