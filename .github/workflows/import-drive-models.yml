@@ -1,6 +1,9 @@
 name: Import ANON STRIKE Drive models
 
 on:
+  push:
+    paths:
+      - '.github/workflows/import-drive-models.yml'
   workflow_dispatch:
 
 permissions:
@@ -38,9 +41,7 @@ jobs:
           mkdir -p assets/imported_models/weapon_pack
           unzip -q /tmp/anon-strike-drive/ANON_STRIKE_GODOT4_V11_WEAPONS_MODELS.zip -d /tmp/anon-strike-drive/weapon_pack
           cp /tmp/anon-strike-drive/*.glb assets/imported_models/
-          # Keep the archive's original directory structure and supporting textures.
           cp -a /tmp/anon-strike-drive/weapon_pack/. assets/imported_models/weapon_pack/
-          # Avoid GitHub's 100 MB per-file limit.
           oversized="$(find assets/imported_models -type f -size +95M -print)"
           if [ -n "$oversized" ]; then
             echo "Files exceed the safe GitHub file-size limit:"
@@ -54,20 +55,14 @@ jobs:
         run: |
           cat > assets/imported_models/DRIVE_ASSETS_README.txt <<'EOF'
           ANON STRIKE - Google Drive model imports
-          
           Source folder: https://drive.google.com/drive/folders/1cfgG5Dop6X8f4at46ZWaiklwDv0FsVrQ
-          
-          Direct GLB files:
-          - cs2_terrorist.glb
-          - sas__cs2_agent_model_blue.glb
-          - fps_ak_animated.glb
-          - desert_eagle__first_person_animations.glb
-          - knife_animated.glb
-          
-          The supplied weapon pack is extracted under weapon_pack/ with its internal
-          directory structure and supporting files preserved. These assets are staged
-          separately from the existing game assets; Godot scene integration and
-          animation/scale/orientation validation are still required.
+          Direct GLB files: cs2_terrorist.glb, sas__cs2_agent_model_blue.glb,
+          fps_ak_animated.glb, desert_eagle__first_person_animations.glb,
+          knife_animated.glb.
+          The supplied weapon pack is extracted under weapon_pack/ with its
+          internal directory structure and supporting files preserved.
+          These assets are staged separately; scene integration and animation,
+          scale and orientation validation are the next step.
           EOF
 
       - name: Commit imported models
