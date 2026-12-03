@@ -189,11 +189,11 @@ func _load_weapon_model(path: String) -> void:
 	setup.enable_collider = false  # viewmodel — no world collision
 	instance.add_child(setup)
 	setup.strip_colliders()
-	# First-person imports already use the camera-facing convention.
-	# Only the static weapon-pack models need the 180-degree forward-axis correction.
-	var lower_path := path.to_lower()
-	var is_first_person_asset := lower_path.contains("fps_") or lower_path.contains("first_person") or lower_path.contains("knife_animated")
-	instance.rotation_degrees = Vector3.ZERO if is_first_person_asset else Vector3(0.0, 180.0, 0.0)
+	# glTF weapon-pack assets use -Z as their forward direction.
+	# Their Socket_Muzzle nodes are positioned along negative Z, matching Godot's
+	# camera forward axis. Rotating these models 180 degrees points the muzzle
+	# back at the player, so preserve the imported orientation for all viewmodels.
+	instance.rotation_degrees = Vector3.ZERO
 	instance.position = Vector3.ZERO
 	weapon_model_holder.add_child(instance)
 	_loaded_model_path = path
