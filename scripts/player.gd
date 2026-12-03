@@ -25,7 +25,11 @@ var health: float = 100.0
 var max_armor: float = 100.0
 var armor: float = 75.0
 var controls_enabled: bool = false
-var player_team: int = 0
+var player_team: int = 0:
+	set(value):
+		player_team = clampi(value, 0, 1)
+		if is_inside_tree() and is_instance_valid(camera):
+			_refresh_fps_arms()
 var sensitivity_multiplier: float = 1.0
 var ads_sens_multiplier: float = 0.72
 var scope_sens_multiplier: float = 0.48
@@ -39,6 +43,7 @@ var joystick_offset: Vector2 = Vector2.ZERO
 
 var camera: Camera3D
 var weapon_root: Node3D
+var fps_arms_root: Node3D
 var weapon_model_holder: Node3D  # holds loaded glTF instance
 var weapon_fallback_visual: Node3D  # box mesh fallback
 var weapon_body_mat: StandardMaterial3D
@@ -110,6 +115,7 @@ func _ready() -> void:
 	camera.current = true
 	add_child(camera)
 
+	_refresh_fps_arms()
 	_make_weapon()
 	_init_ammo_arrays()
 	current_weapon = owned_weapons[0] if owned_weapons.size() > 0 else 0
@@ -183,9 +189,12 @@ func _load_weapon_model(path: String) -> void:
 	setup.enable_collider = false  # viewmodel — no world collision
 	instance.add_child(setup)
 	setup.strip_colliders()
-	# Orient typical weapon mesh for FPS (models face +Z, barrel along +Z)
-	instance.rotation_degrees = Vector3(0.0, 180.0, 0.0)
-	instance.position = Vector3(0.0, 0.0, 0.0)
+	# First-person imports already use the camera-facing convention.
+	# Only the static weapon-pack models need the 180-degree forward-axis correction.
+	var lower_path := path.to_lower()
+	var is_first_person_asset := lower_path.contains("fps_") or lower_path.contains("first_person") or lower_path.contains("knife_animated")
+	instance.rotation_degrees = Vector3.ZERO if is_first_person_asset else Vector3(0.0, 180.0, 0.0)
+	instance.position = Vector3.ZERO
 	weapon_model_holder.add_child(instance)
 	_loaded_model_path = path
 	# Disable shadows on viewmodel meshes
@@ -346,6 +355,254 @@ func take_damage(amount: float) -> void:
 	health_changed.emit(health, max_health, armor)
 	if health <= 0.0:
 		player_died.emit()
+
+
+func _refresh_fps_arms() -> void:
+	if not is_instance_valid(camera):
+		return
+	if is_instance_valid(fps_arms_root):
+		fps_arms_root.queue_free()
+
+	fps_arms_root = Node3D.new()
+	fps_arms_root.name = "FPSArmsRoot"
+	camera.add_child(fps_arms_root)
+
+	var model_path := "res://assets/imported_models/sas__cs2_agent_model_blue.glb" if player_team == 0 else "res://assets/imported_models/cs2_terrorist.glb"
+	if not ResourceLoader.exists(model_path):
+		push_warning("FPS arm model missing: " + model_path)
+		_create_fallback_fps_arms()
+		return
+
+	var packed := load(model_path) as PackedScene
+	if packed == null:
+		push_warning("Could not load FPS arm model: " + model_path)
+		_create_fallback_fps_arms()
+		return
+
+	var model := packed.instantiate() as Node3D
+	if model == null:
+		push_warning("FPS arm model root is not Node3D: " + model_path)
+		_create_fallback_fps_arms()
+		return
+
+	model.name = "FPSArmRig"
+	model.rotation_degrees.y = 180.0
+	fps_arms_root.add_child(model)
+
+	var bounds := AABB()
+	var found_bounds := false
+	var mesh_instances: Array[MeshInstance3D] = []
+	for item in model.find_children("*", "MeshInstance3D", true, false):
+		var mesh_instance := item as MeshInstance3D
+		if mesh_instance == null or mesh_instance.mesh == null:
+			continue
+		mesh_instances.append(mesh_instance)
+		var relative := model.global_transform.affine_inverse() * mesh_instance.global_transform
+		var part_bounds: AABB = mesh_instance.get_aabb() * relative
+		if not found_bounds:
+			bounds = part_bounds
+			found_bounds = true
+		else:
+			bounds = bounds.merge(part_bounds)
+
+	if found_bounds and bounds.size.y > 0.001:
+		var fit_scale := 1.72 / bounds.size.y
+		model.scale = Vector3.ONE * fit_scale
+		# The camera sits at eye height; the full body stays hidden while the forearms
+		# extend into the lower edge of the first-person view.
+		model.position = Vector3(0.0, -1.52 - bounds.position.y * fit_scale, -0.22)
+	else:
+		model.position = Vector3(0.0, -1.52, -0.22)
+
+	# Some imported characters separate their arms into their own mesh nodes.
+	var visible_arm_parts := 0
+	for mesh_instance in mesh_instances:
+		mesh_instance.visible = _is_fps_arm_mesh(mesh_instance)
+		if mesh_instance.visible:
+			visible_arm_parts += 1
+
+	# If the model uses one combined skinned body mesh, keep only the triangles
+	# weighted to upper-arm, forearm, hand and finger bones.
+	if visible_arm_parts == 0:
+		var skeleton: Skeleton3D = null
+		var skeleton_nodes := model.find_children("*", "Skeleton3D", true, false)
+		if not skeleton_nodes.is_empty():
+			skeleton = skeleton_nodes[0] as Skeleton3D
+		if is_instance_valid(skeleton):
+			var arm_bones := _collect_fps_arm_bones(skeleton)
+			if not arm_bones.is_empty():
+				for source_mesh in mesh_instances:
+					var arm_mesh := _make_fps_arm_mesh(source_mesh, skeleton, arm_bones, model)
+					if is_instance_valid(arm_mesh):
+						source_mesh.visible = false
+						visible_arm_parts += 1
+
+	# Never leave a full-body mesh in front of the camera if this asset's rig
+	# cannot be separated safely.
+	if visible_arm_parts == 0:
+		for mesh_instance in mesh_instances:
+			mesh_instance.visible = false
+		_create_fallback_fps_arms()
+	else:
+		for item in model.find_children("*", "MeshInstance3D", true, false):
+			var mesh_instance := item as MeshInstance3D
+			if mesh_instance != null and mesh_instance.visible:
+				mesh_instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				mesh_instance.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+
+	_play_fps_arm_idle(model)
+
+
+func _is_fps_arm_mesh(mesh_instance: MeshInstance3D) -> bool:
+	var label := String(mesh_instance.name).to_lower()
+	if mesh_instance.mesh != null and mesh_instance.mesh.resource_name != "":
+		label += " " + String(mesh_instance.mesh.resource_name).to_lower()
+	var tokens := ["upperarm", "lowerarm", "forearm", "arm_l", "arm_r", "armleft", "armright", "hand", "glove", "sleeve", "wrist"]
+	for token in tokens:
+		if label.contains(token):
+			return true
+	return false
+
+
+func _collect_fps_arm_bones(skeleton: Skeleton3D) -> PackedInt32Array:
+	var result := PackedInt32Array()
+	for bone_idx in range(skeleton.get_bone_count()):
+		var bone_name := String(skeleton.get_bone_name(bone_idx)).to_lower()
+		if bone_name.contains("arm") or bone_name.contains("hand") or bone_name.contains("finger") or bone_name.contains("wrist") or bone_name.contains("clavicle") or bone_name.contains("shoulder"):
+			result.append(bone_idx)
+	return result
+
+
+func _fps_vertex_arm_weight(vertex_idx: int, bones: PackedInt32Array, weights: PackedFloat32Array, slots_per_vertex: int, arm_bones: PackedInt32Array) -> float:
+	var total := 0.0
+	for slot in range(slots_per_vertex):
+		var data_idx := vertex_idx * slots_per_vertex + slot
+		if data_idx >= bones.size() or data_idx >= weights.size():
+			break
+		if arm_bones.has(bones[data_idx]):
+			total += weights[data_idx]
+	return total
+
+
+func _make_fps_arm_mesh(source: MeshInstance3D, skeleton: Skeleton3D, arm_bones: PackedInt32Array, model_root: Node3D) -> MeshInstance3D:
+	if source.mesh == null or not (source.mesh is ArrayMesh) or source.skin == null:
+		return null
+
+	var original_mesh := source.mesh as ArrayMesh
+	var arm_only_mesh := ArrayMesh.new()
+	for surface_idx in range(original_mesh.get_surface_count()):
+		var arrays := original_mesh.surface_get_arrays(surface_idx)
+		if arrays.size() <= Mesh.ARRAY_WEIGHTS:
+			continue
+
+		var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var bones: PackedInt32Array = arrays[Mesh.ARRAY_BONES]
+		var weights: PackedFloat32Array = arrays[Mesh.ARRAY_WEIGHTS]
+		if vertices.is_empty() or bones.is_empty() or weights.is_empty():
+			continue
+
+		var slots_per_vertex := int(bones.size() / vertices.size())
+		if slots_per_vertex <= 0 or weights.size() < bones.size():
+			continue
+
+		var source_indices := PackedInt32Array()
+		if arrays[Mesh.ARRAY_INDEX] is PackedInt32Array:
+			source_indices = arrays[Mesh.ARRAY_INDEX]
+		else:
+			for vertex_idx in range(vertices.size()):
+				source_indices.append(vertex_idx)
+
+		var filtered_indices := PackedInt32Array()
+		for tri_start in range(0, source_indices.size() - 2, 3):
+			var a := source_indices[tri_start]
+			var b := source_indices[tri_start + 1]
+			var c := source_indices[tri_start + 2]
+			if a < 0 or b < 0 or c < 0 or a >= vertices.size() or b >= vertices.size() or c >= vertices.size():
+				continue
+			var arm_weight := (
+				_fps_vertex_arm_weight(a, bones, weights, slots_per_vertex, arm_bones)
+				+ _fps_vertex_arm_weight(b, bones, weights, slots_per_vertex, arm_bones)
+				+ _fps_vertex_arm_weight(c, bones, weights, slots_per_vertex, arm_bones)
+			) / 3.0
+			if arm_weight >= 0.38:
+				filtered_indices.append(a)
+				filtered_indices.append(b)
+				filtered_indices.append(c)
+
+		if filtered_indices.size() < 3:
+			continue
+		arrays[Mesh.ARRAY_INDEX] = filtered_indices
+		var new_surface := arm_only_mesh.get_surface_count()
+		arm_only_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		var surface_material: Material = original_mesh.surface_get_material(surface_idx)
+		if surface_material != null:
+			arm_only_mesh.surface_set_material(new_surface, surface_material)
+
+	if arm_only_mesh.get_surface_count() == 0:
+		return null
+
+	var arm_instance := MeshInstance3D.new()
+	arm_instance.name = String(source.name) + "_FPSArms"
+	arm_instance.mesh = arm_only_mesh
+	arm_instance.skin = source.skin
+	arm_instance.material_override = source.material_override
+	arm_instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	arm_instance.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+	model_root.add_child(arm_instance)
+	arm_instance.skeleton = arm_instance.get_path_to(skeleton)
+	return arm_instance
+
+
+func _play_fps_arm_idle(model: Node3D) -> void:
+	for item in model.find_children("*", "AnimationPlayer", true, false):
+		var animation_player := item as AnimationPlayer
+		if animation_player == null:
+			continue
+		var names := animation_player.get_animation_list()
+		if names.is_empty():
+			continue
+		for animation_name in names:
+			var lower_name := String(animation_name).to_lower()
+			if lower_name.contains("idle") or lower_name.contains("stand"):
+				animation_player.play(animation_name)
+				return
+		animation_player.play(names[0])
+		return
+
+
+func _create_fallback_fps_arms() -> void:
+	if not is_instance_valid(fps_arms_root):
+		return
+	var sleeve_material := StandardMaterial3D.new()
+	sleeve_material.albedo_color = Color(0.17, 0.23, 0.30) if player_team == 0 else Color(0.30, 0.22, 0.16)
+	sleeve_material.roughness = 0.92
+	var glove_material := StandardMaterial3D.new()
+	glove_material.albedo_color = Color(0.055, 0.065, 0.075)
+	glove_material.roughness = 0.82
+
+	for side in [-1.0, 1.0]:
+		var sleeve := MeshInstance3D.new()
+		var sleeve_mesh := CapsuleMesh.new()
+		sleeve_mesh.radius = 0.085
+		sleeve_mesh.height = 0.58
+		sleeve_mesh.radial_segments = 12
+		sleeve.mesh = sleeve_mesh
+		sleeve.position = Vector3(side * 0.25, -0.42, -0.63)
+		sleeve.rotation_degrees = Vector3(72.0, 0.0, side * -17.0)
+		sleeve.material_override = sleeve_material
+		sleeve.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		fps_arms_root.add_child(sleeve)
+
+		var glove := MeshInstance3D.new()
+		var glove_mesh := SphereMesh.new()
+		glove_mesh.radius = 0.105
+		glove_mesh.height = 0.19
+		glove_mesh.radial_segments = 12
+		glove.mesh = glove_mesh
+		glove.position = Vector3(side * 0.19, -0.52, -0.91)
+		glove.material_override = glove_material
+		glove.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		fps_arms_root.add_child(glove)
 
 
 func _make_weapon() -> void:
