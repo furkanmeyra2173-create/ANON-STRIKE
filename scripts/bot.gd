@@ -28,6 +28,10 @@ var hit_flash_timer := 0.0
 var base_color: Color = Color(0.86, 0.16, 0.20)
 var last_hit_headshot := false
 var procedural_parts: Array[MeshInstance3D] = []
+var character_animation_player: AnimationPlayer
+var character_idle_animation: String = ""
+var character_move_animation: String = ""
+var current_character_animation: String = ""
 
 
 func _ready() -> void:
@@ -160,6 +164,26 @@ func _load_team_character_model() -> void:
 			mesh_instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			mesh_instance.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 
+	# Use clips embedded in the imported GLB when available.
+	for item in model.find_children("*", "AnimationPlayer", true, false):
+		var animation_player := item as AnimationPlayer
+		if animation_player == null:
+			continue
+		var names := animation_player.get_animation_list()
+		if names.is_empty():
+			continue
+		character_animation_player = animation_player
+		for animation_name in names:
+			var lower_name := String(animation_name).to_lower()
+			if character_idle_animation == "" and (lower_name.contains("idle") or lower_name.contains("stand")):
+				character_idle_animation = String(animation_name)
+			if character_move_animation == "" and (lower_name.contains("run") or lower_name.contains("walk") or lower_name.contains("move")):
+				character_move_animation = String(animation_name)
+		if character_idle_animation == "":
+			character_idle_animation = String(names[0])
+		break
+	_update_character_animation()
+
 	# Keep the existing collider and hit logic; hide only placeholder visuals.
 	for part in procedural_parts:
 		if is_instance_valid(part):
@@ -214,6 +238,7 @@ func _physics_process(delta: float) -> void:
 		if patrol_dir.length() > 0.1:
 			look_at(global_position + patrol_dir, Vector3.UP)
 		move_and_slide()
+		_update_character_animation()
 		return
 
 	var flat: Vector3 = target.global_position - global_position
@@ -242,6 +267,7 @@ func _physics_process(delta: float) -> void:
 		look_at(Vector3(target.global_position.x, global_position.y, target.global_position.z), Vector3.UP)
 
 	move_and_slide()
+	_update_character_animation()
 
 	if combat_active and distance < 44.0:
 		attack_cooldown -= delta
