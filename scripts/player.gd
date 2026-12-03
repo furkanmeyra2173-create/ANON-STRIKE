@@ -191,8 +191,18 @@ func _load_weapon_model(path: String) -> void:
 	_loaded_model_path = path
 	# Disable shadows on viewmodel meshes
 	_disable_viewmodel_shadows(instance)
+	_play_weapon_idle(instance)
 
 
+func _play_weapon_idle(root: Node) -> void:
+	for item in root.find_children("*", "AnimationPlayer", true, false):
+		var animation_player := item as AnimationPlayer
+		if animation_player == null:
+			continue
+		for animation_name in animation_player.get_animation_list():
+			if String(animation_name).to_lower().contains("idle"):
+				animation_player.play(animation_name)
+				return
 func _clear_weapon_model() -> void:
 	if is_instance_valid(weapon_model_holder):
 		for c in weapon_model_holder.get_children():
