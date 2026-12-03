@@ -27,7 +27,7 @@ const WEAPONS: Array[Dictionary] = [
 		"damage": 36.0, "hs_mult": 4.0, "fire_rate": 0.10, "mag": 30, "reserve": 90,
 		"reload": 2.4, "speed": 0.92, "recoil_p": 1.35, "recoil_y": 0.55, "spread": 0.018, "spread_move": 0.045,
 		"auto": true, "armor_pen": 0.77, "accent": Color(0.75, 0.55, 0.20),
-		"model_path": "res://assets/weapons/gun_rifle_ak47_akm.gltf"
+		"model_path": "res://assets/imported_models/fps_ak_animated.glb"
 	},
 	{
 		"id": "m4a1", "name": "M4A1", "cat": Category.RIFLE, "price": 3100,
@@ -122,7 +122,7 @@ const WEAPONS: Array[Dictionary] = [
 		"damage": 53.0, "hs_mult": 4.0, "fire_rate": 0.22, "mag": 7, "reserve": 35,
 		"reload": 2.3, "speed": 0.98, "recoil_p": 3.2, "recoil_y": 0.9, "spread": 0.025, "spread_move": 0.05,
 		"auto": false, "armor_pen": 0.93, "accent": Color(0.70, 0.55, 0.15),
-		"model_path": "res://assets/weapons/gun_pistol_desert_eagle_50.gltf"
+		"model_path": "res://assets/imported_models/desert_eagle__first_person_animations.glb"
 	},
 	{
 		"id": "p250", "name": "P250", "cat": Category.PISTOL, "price": 300,
@@ -242,7 +242,7 @@ const WEAPONS: Array[Dictionary] = [
 		"damage": 45.0, "hs_mult": 2.0, "fire_rate": 0.55, "mag": 1, "reserve": 0,
 		"reload": 0.0, "speed": 1.05, "recoil_p": 0.0, "recoil_y": 0.0, "spread": 0.0, "spread_move": 0.0,
 		"auto": false, "armor_pen": 0.85, "accent": Color(0.70, 0.70, 0.75),
-		"model_path": ""
+		"model_path": "res://assets/imported_models/knife_animated.glb"
 	},
 ]
 
