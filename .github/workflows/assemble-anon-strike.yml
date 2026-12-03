@@ -1,0 +1,58 @@
+name: Assemble ANON STRIKE project
+
+on:
+  push:
+    paths:
+      - 'assets.zip'
+      - 'scenes.zip'
+      - 'scripts.zip'
+      - 'server.zip'
+      - 'project.godot'
+      - '.github/workflows/assemble-anon-strike.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  assemble:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout project
+        uses: actions/checkout@v4
+      - name: Inspect archive contents
+        shell: bash
+        run: |
+          set -euo pipefail
+          for f in assets.zip scenes.zip scripts.zip server.zip; do
+            test -s "$f"
+            echo "===== $f ====="
+            unzip -t "$f"
+            unzip -l "$f" | tail -n +4 | head -n -2
+          done
+      - name: Assemble project
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p assembled
+          cp project.godot assembled/
+          for f in assets.zip scenes.zip scripts.zip server.zip; do
+            unzip -o "$f" -d assembled
+          done
+          echo "===== project.godot ====="
+          sed -n '1,180p' assembled/project.godot
+          echo "===== assembled files ====="
+          find assembled -maxdepth 4 -type f | sort | head -n 500
+          test -f assembled/project.godot
+          mkdir -p output
+          cd assembled
+          zip -qr ../output/ANON_STRIKE_ASSEMBLED.zip .
+          cd ..
+          unzip -t output/ANON_STRIKE_ASSEMBLED.zip
+      - name: Upload assembled project
+        uses: actions/upload-artifact@v4
+        with:
+          name: ANON-STRIKE-assembled-project
+          path: output/ANON_STRIKE_ASSEMBLED.zip
+          if-no-files-found: error
+          retention-days: 7
