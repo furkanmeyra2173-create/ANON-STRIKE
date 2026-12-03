@@ -12,7 +12,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   assemble:
@@ -20,39 +20,46 @@ jobs:
     steps:
       - name: Checkout project
         uses: actions/checkout@v4
-      - name: Inspect archive contents
-        shell: bash
-        run: |
-          set -euo pipefail
-          for f in assets.zip scenes.zip scripts.zip server.zip; do
-            test -s "$f"
-            echo "===== $f ====="
-            unzip -t "$f"
-            unzip -l "$f" | tail -n +4 | head -n -2
-          done
-      - name: Assemble project
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p assembled
-          cp project.godot assembled/
-          for f in assets.zip scenes.zip scripts.zip server.zip; do
-            unzip -o "$f" -d assembled
-          done
-          echo "===== project.godot ====="
-          sed -n '1,180p' assembled/project.godot
-          echo "===== assembled files ====="
-          find assembled -maxdepth 4 -type f | sort | head -n 500
-          test -f assembled/project.godot
-          mkdir -p output
-          cd assembled
-          zip -qr ../output/ANON_STRIKE_ASSEMBLED.zip .
-          cd ..
-          unzip -t output/ANON_STRIKE_ASSEMBLED.zip
-      - name: Upload assembled project
-        uses: actions/upload-artifact@v4
         with:
-          name: ANON-STRIKE-assembled-project
-          path: output/ANON_STRIKE_ASSEMBLED.zip
-          if-no-files-found: error
-          retention-days: 7
+          persist-credentials: true
+
+      - name: Validate archive contents
+        shell: bash
+        run: |
+          set -euo pipefail
+          for f in assets.zip scenes.zip scripts.zip server.zip; do
+            if [ -f "$f" ]; then
+              echo "===== $f ====="
+              unzip -t "$f"
+              unzip -l "$f" | tail -n +4 | head -n -2
+            fi
+          done
+
+      - name: Extract ZIP packs into project and remove archives
+        shell: bash
+        run: |
+          set -euo pipefail
+          for f in assets.zip scenes.zip scripts.zip server.zip; do
+            if [ -s "$f" ]; then
+              echo "Extracting $f"
+              unzip -o "$f" -d .
+              rm -f "$f"
+            fi
+          done
+          test -f project.godot
+          echo "===== final project files ====="
+          find . -path './.git' -prune -o -type f -print | sort | head -n 1000
+
+      - name: Commit merged project
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No extracted changes to commit."
+          else
+            git commit -m "Merge ANON STRIKE project assets and remove ZIP archives"
+            git push
+          fi
