@@ -188,7 +188,8 @@ jobs:
               player = player.replace(marker, "\\n\\n" + textwrap.dedent(helper).strip() + marker, 1)
               player_path.write_text(player)
           else:
-              print("Weapon idle animation integration already present.")          PY
+              print("Weapon idle animation integration already present.")
+          PY
 
       - name: Commit imported models
         run: |
