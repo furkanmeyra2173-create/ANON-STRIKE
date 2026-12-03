@@ -27,6 +27,7 @@ var visor_mat: StandardMaterial3D
 var hit_flash_timer := 0.0
 var base_color: Color = Color(0.86, 0.16, 0.20)
 var last_hit_headshot := false
+var procedural_parts: Array[MeshInstance3D] = []
 
 
 func _ready() -> void:
@@ -61,6 +62,7 @@ func _ready() -> void:
 	body_mat.roughness = 0.62
 	body_mesh.material_override = body_mat
 	add_child(body_mesh)
+	procedural_parts.append(body_mesh)
 
 	var collision := CollisionShape3D.new()
 	var shape := CapsuleShape3D.new()
@@ -80,6 +82,7 @@ func _ready() -> void:
 	head_mesh.position.y = 1.95
 	head_mesh.material_override = body_mat
 	add_child(head_mesh)
+	procedural_parts.append(head_mesh)
 
 	var visor := MeshInstance3D.new()
 	var vmesh := BoxMesh.new()
@@ -93,6 +96,7 @@ func _ready() -> void:
 	visor_mat.emission_energy_multiplier = 1.4
 	visor.material_override = visor_mat
 	add_child(visor)
+	procedural_parts.append(visor)
 
 	var gun := MeshInstance3D.new()
 	var gmesh := BoxMesh.new()
@@ -103,6 +107,8 @@ func _ready() -> void:
 	gmat.albedo_color = Color(0.12, 0.13, 0.15)
 	gun.material_override = gmat
 	add_child(gun)
+	procedural_parts.append(gun)
+	_load_team_character_model()
 
 	strafe_dir = -1.0 if randf() < 0.5 else 1.0
 	attack_cooldown = randf_range(0.85, 1.75)
@@ -112,6 +118,52 @@ func _ready() -> void:
 	player = get_node_or_null(player_path)
 
 
+func _load_team_character_model() -> void:
+	var model_path := "res://assets/imported_models/sas__cs2_agent_model_blue.glb" if team == 0 else "res://assets/imported_models/cs2_terrorist.glb"
+	if not ResourceLoader.exists(model_path):
+		push_warning("Team character model missing: " + model_path)
+		return
+	var packed := load(model_path) as PackedScene
+	if packed == null:
+		push_warning("Could not load team character model: " + model_path)
+		return
+	var model := packed.instantiate() as Node3D
+	if model == null:
+		push_warning("Team character model root is not Node3D: " + model_path)
+		return
+	model.name = "TeamCharacterModel"
+	model.rotation_degrees.y = 180.0
+	add_child(model)
+
+	# Fit imported agents to the existing 1.8 m capsule/collider.
+	var bounds := AABB()
+	var found_bounds := false
+	for item in model.find_children("*", "MeshInstance3D", true, false):
+		var mesh_instance := item as MeshInstance3D
+		if mesh_instance == null or mesh_instance.mesh == null:
+			continue
+		var relative := model.global_transform.affine_inverse() * mesh_instance.global_transform
+		var part_bounds: AABB = mesh_instance.get_aabb() * relative
+		if not found_bounds:
+			bounds = part_bounds
+			found_bounds = true
+		else:
+			bounds = bounds.merge(part_bounds)
+	if found_bounds and bounds.size.y > 0.001:
+		var fit_scale := 1.72 / bounds.size.y
+		model.scale = Vector3.ONE * fit_scale
+		model.position.y = -bounds.position.y * fit_scale
+
+	for item in model.find_children("*", "MeshInstance3D", true, false):
+		var mesh_instance := item as MeshInstance3D
+		if mesh_instance != null:
+			mesh_instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			mesh_instance.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+
+	# Keep the existing collider and hit logic; hide only placeholder visuals.
+	for part in procedural_parts:
+		if is_instance_valid(part):
+			part.visible = false
 func _pick_patrol_dir() -> void:
 	var ang: float = randf_range(0.0, TAU)
 	patrol_dir = Vector3(cos(ang), 0.0, sin(ang)).normalized()
