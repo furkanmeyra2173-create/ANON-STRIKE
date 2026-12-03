@@ -1,0 +1,13 @@
+Credit lines for Game Props (CC BY 4.0). Copy the lines for the models you use.
+
+"Wooden Crate" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+"Supply Crate" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+"Wooden Barrel" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+"Oil Drum" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+"Shipping Container" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+"Concrete Barrier" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+"Wooden Pallet" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+"Fuel Can" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+
+If you use the whole pack, one line is enough:
+"Game Props" by vinish.dev (https://vinish.dev/free-3d-models/game-props/), CC BY 4.0
