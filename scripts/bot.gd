@@ -188,6 +188,18 @@ func _load_team_character_model() -> void:
 	for part in procedural_parts:
 		if is_instance_valid(part):
 			part.visible = false
+func _update_character_animation() -> void:
+	if not is_instance_valid(character_animation_player):
+		return
+	var moving := Vector2(velocity.x, velocity.z).length() > 0.35
+	var desired := character_move_animation if moving and character_move_animation != "" else character_idle_animation
+	if desired == "" or desired == current_character_animation:
+		return
+	if character_animation_player.has_animation(desired):
+		character_animation_player.play(desired)
+		current_character_animation = desired
+
+
 func _pick_patrol_dir() -> void:
 	var ang: float = randf_range(0.0, TAU)
 	patrol_dir = Vector3(cos(ang), 0.0, sin(ang)).normalized()
