@@ -201,8 +201,31 @@ func _play_weapon_idle(root: Node) -> void:
 			continue
 		for animation_name in animation_player.get_animation_list():
 			if String(animation_name).to_lower().contains("idle"):
+				var callback := _on_weapon_animation_finished.bind(animation_player, String(animation_name))
+				if not animation_player.animation_finished.is_connected(callback):
+					animation_player.animation_finished.connect(callback)
 				animation_player.play(animation_name)
 				return
+
+
+func _play_weapon_action(keywords: PackedStringArray) -> void:
+	if not is_instance_valid(weapon_model_holder):
+		return
+	for item in weapon_model_holder.find_children("*", "AnimationPlayer", true, false):
+		var animation_player := item as AnimationPlayer
+		if animation_player == null:
+			continue
+		for animation_name in animation_player.get_animation_list():
+			var lower_name := String(animation_name).to_lower()
+			for keyword in keywords:
+				if lower_name.contains(String(keyword).to_lower()) and not lower_name.contains("idle"):
+					animation_player.play(animation_name)
+					return
+
+
+func _on_weapon_animation_finished(_finished_animation: StringName, animation_player: AnimationPlayer, idle_animation: String) -> void:
+	if is_instance_valid(animation_player) and animation_player.has_animation(idle_animation):
+		animation_player.play(idle_animation)
 func _clear_weapon_model() -> void:
 	if is_instance_valid(weapon_model_holder):
 		for c in weapon_model_holder.get_children():
@@ -841,6 +864,7 @@ func trigger_reload() -> void:
 		return
 	is_reloading = true
 	reload_timer = float(w["reload"])
+	_play_weapon_action(PackedStringArray(["reload"]))
 	if is_instance_valid(sound_fx):
 		sound_fx.play_reload()
 	_emit_ammo_hud()
@@ -893,6 +917,7 @@ func jump() -> void:
 func shoot() -> void:
 	var w: Dictionary = get_current_weapon_data()
 	var is_knife: bool = int(w["cat"]) == WeaponDatabase.Category.KNIFE
+	_play_weapon_action(PackedStringArray(["slash", "stab", "knife", "attack"]) if is_knife else PackedStringArray(["fire", "shoot", "attack"]))
 
 	if is_knife:
 		weapon_recoil = 1.1
