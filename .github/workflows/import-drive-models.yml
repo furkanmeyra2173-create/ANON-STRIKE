@@ -65,6 +65,136 @@ jobs:
           scale and orientation validation are the next step.
           EOF
 
+
+      - name: Connect imported models to gameplay
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          from pathlib import Path
+
+          # Point the three matching first-person weapon entries at the supplied animated GLBs.
+          weapon_db = Path("scripts/weapon_database.gd")
+          data = weapon_db.read_text()
+          replacements = {
+              '"model_path": "res://assets/weapons/gun_rifle_ak47_akm.gltf"':
+                  '"model_path": "res://assets/imported_models/fps_ak_animated.glb"',
+              '"model_path": "res://assets/weapons/gun_pistol_desert_eagle_50.gltf"':
+                  '"model_path": "res://assets/imported_models/desert_eagle__first_person_animations.glb"',
+              '"model_path": ""':
+                  '"model_path": "res://assets/imported_models/knife_animated.glb"',
+          }
+          for old, new in replacements.items():
+              if data.count(old) != 1:
+                  raise SystemExit(f"Expected exactly one weapon database match: {old}")
+              data = data.replace(old, new, 1)
+          weapon_db.write_text(data)
+
+          # Replace the bot's simple capsule soldiers with the supplied T / CT models.
+          bot_path = Path("scripts/bot.gd")
+          bot = bot_path.read_text()
+          if "var procedural_parts: Array[MeshInstance3D] = []" not in bot:
+              bot = bot.replace(
+                  "var last_hit_headshot := false",
+                  "var last_hit_headshot := false\nvar procedural_parts: Array[MeshInstance3D] = []",
+                  1,
+              )
+          for node_name in ("body_mesh", "head_mesh"):
+              old_line = f"\tadd_child({node_name})"
+              new_line = old_line + f"\n\tprocedural_parts.append({node_name})"
+              if bot.count(old_line) != 1:
+                  raise SystemExit(f"Could not uniquely locate {node_name} insertion point")
+              bot = bot.replace(old_line, new_line, 1)
+          for node_name in ("visor", "gun"):
+              old_line = f"\tadd_child({node_name})"
+              new_line = old_line + f"\n\tprocedural_parts.append({node_name})"
+              if bot.count(old_line) != 1:
+                  raise SystemExit(f"Could not uniquely locate {node_name} insertion point")
+              bot = bot.replace(old_line, new_line, 1)
+          marker = "\tprocedural_parts.append(gun)\n"
+          if bot.count(marker) != 1:
+              raise SystemExit("Could not locate final procedural soldier part")
+          bot = bot.replace(marker, marker + "\t_load_team_character_model()\n", 1)
+
+          loader = '''
+          func _load_team_character_model() -> void:
+              var model_path := "res://assets/imported_models/sas__cs2_agent_model_blue.glb" if team == 0 else "res://assets/imported_models/cs2_terrorist.glb"
+              if not ResourceLoader.exists(model_path):
+                  push_warning("Team character model missing: " + model_path)
+                  return
+              var packed := load(model_path) as PackedScene
+              if packed == null:
+                  push_warning("Could not load team character model: " + model_path)
+                  return
+              var model := packed.instantiate() as Node3D
+              if model == null:
+                  push_warning("Team character model root is not Node3D: " + model_path)
+                  return
+              model.name = "TeamCharacterModel"
+              model.rotation_degrees.y = 180.0
+              add_child(model)
+
+              # Fit both imported agents to the existing 1.8 m capsule/collider.
+              var bounds := AABB()
+              var found_bounds := false
+              for item in model.find_children("*", "MeshInstance3D", true, false):
+                  var mesh_instance := item as MeshInstance3D
+                  if mesh_instance == null or mesh_instance.mesh == null:
+                      continue
+                  var relative := model.global_transform.affine_inverse() * mesh_instance.global_transform
+                  var part_bounds: AABB = mesh_instance.get_aabb() * relative
+                  if not found_bounds:
+                      bounds = part_bounds
+                      found_bounds = true
+                  else:
+                      bounds = bounds.merge(part_bounds)
+              if found_bounds and bounds.size.y > 0.001:
+                  var fit_scale := 1.72 / bounds.size.y
+                  model.scale = Vector3.ONE * fit_scale
+                  model.position.y = -bounds.position.y * fit_scale
+
+              for item in model.find_children("*", "MeshInstance3D", true, false):
+                  var mesh_instance := item as MeshInstance3D
+                  if mesh_instance != null:
+                      mesh_instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+                      mesh_instance.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+
+              # Keep the existing collider and hit logic; hide only the placeholder visuals.
+              for part in procedural_parts:
+                  if is_instance_valid(part):
+                      part.visible = false
+          '''
+          marker = "\n\nfunc _pick_patrol_dir() -> void:"
+          if bot.count(marker) != 1:
+              raise SystemExit("Could not locate bot helper insertion point")
+          bot = bot.replace(marker, "\n\n" + loader.strip("\n") + marker, 1)
+          bot_path.write_text(bot)
+
+          # Play an imported idle clip when a weapon GLB contains one; otherwise keep its static pose.
+          player_path = Path("scripts/player.gd")
+          player = player_path.read_text()
+          call_marker = "\t_disable_viewmodel_shadows(instance)"
+          if player.count(call_marker) != 1:
+              raise SystemExit("Could not locate weapon model setup")
+          player = player.replace(call_marker, call_marker + "\n\t_play_weapon_idle(instance)", 1)
+          helper = '''
+          func _play_weapon_idle(root: Node) -> void:
+              for item in root.find_children("*", "AnimationPlayer", true, false):
+                  var animation_player := item as AnimationPlayer
+                  if animation_player == null:
+                      continue
+                  for animation_name in animation_player.get_animation_list():
+                      if String(animation_name).to_lower().contains("idle"):
+                          animation_player.play(animation_name)
+                          return
+          '''
+          marker = "\n\nfunc _clear_weapon_model() -> void:"
+          if player.count(marker) != 1:
+              raise SystemExit("Could not locate player animation helper insertion point")
+          player = player.replace(marker, "\n\n" + helper.strip("\n") + marker, 1)
+          player_path.write_text(player)
+          PY
+
       - name: Commit imported models
         run: |
           set -euo pipefail
