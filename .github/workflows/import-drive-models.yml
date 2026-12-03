@@ -41,6 +41,8 @@ jobs:
           mkdir -p assets/imported_models/weapon_pack
           unzip -q /tmp/anon-strike-drive/ANON_STRIKE_GODOT4_V11_WEAPONS_MODELS.zip -d /tmp/anon-strike-drive/weapon_pack
           cp /tmp/anon-strike-drive/*.glb assets/imported_models/
+          # Keep all imported GLBs in one dedicated folder; remove legacy root-level duplicates.
+          rm -f cs2_terrorist.glb fps_ak_animated.glb knife_animated.glb sas__cs2_agent_model_blue.glb desert_eagle__first_person_animations.glb
           cp -a /tmp/anon-strike-drive/weapon_pack/. assets/imported_models/weapon_pack/
           oversized="$(find assets/imported_models -type f -size +95M -print)"
           if [ -n "$oversized" ]; then
