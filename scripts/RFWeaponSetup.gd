@@ -59,7 +59,7 @@ func _toggle_colliders_recursive(node: Node, enabled: bool) -> void:
 	if node is CollisionShape3D or node is CollisionPolygon3D:
 		node.disabled = not enabled
 	elif node is StaticBody3D or node is PhysicsBody3D:
-		if "-convcol" in node.name or "colonly" in node.name.lower():
+		if "-convcol" in node.name or "colonly" in String(node.name).to_lower():
 			node.collision_layer = 1 if enabled else 0
 			node.collision_mask = 1 if enabled else 0
 	for child in node.get_children():
