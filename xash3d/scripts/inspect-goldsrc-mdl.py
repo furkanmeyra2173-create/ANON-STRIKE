@@ -14,7 +14,7 @@ def i32(data, offset):
 def read_name(data, offset, size):
     if offset < 0 or offset + size > len(data):
         raise ValueError(f"name outside file at {offset}")
-    return data[offset:offset + size].split(b"\\0", 1)[0].decode("latin-1", "replace")
+    return data[offset:offset + size].split(b"\0", 1)[0].decode("latin-1", "replace")
 
 def inspect(path):
     data = path.read_bytes()
@@ -99,5 +99,5 @@ for path in required:
         print(f"ERROR missing required AK model: {path.name}")
 
 if errors:
-    raise SystemExit("\\n".join(errors))
+    raise SystemExit("\n".join(errors))
 print(f"MODEL AUDIT PASSED: {len(reports)} GoldSrc v10 models inspected")
