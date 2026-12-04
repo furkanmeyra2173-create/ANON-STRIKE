@@ -23,6 +23,6 @@ if last_name != "weapon":
 # The supplied viewmodel stores its weapon mesh in a separate final bodypart.
 # Excluding that one bodypart leaves the animated forearms and hands intact.
 struct.pack_into("<i", data, 204, count - 1)
-data[8:72] = b"v_hands" + b"\\0" * (64 - len("v_hands"))
+data[8:72] = b"v_hands" + bytes(64 - len("v_hands"))
 target.write_bytes(data)
 print(f"HANDS MODEL CREATED: {target} (kept {count - 1} hand/arm bodyparts; removed weapon bodypart)")
