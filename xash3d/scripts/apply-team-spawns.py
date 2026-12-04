@@ -266,3 +266,79 @@ if "weapons/ak47-1.wav" not in m:
     if m.count(old_sounds) != 1:
         raise SystemExit("Expected original MP5 sound precache block; refusing unsafe AK sound setup")
     mp5.write_text(m.replace(old_sounds, new_sounds, 1))
+
+# The AK viewmodel has its own six-sequence animation table and embedded
+# reload/draw events. Bypass the stock MP5 event script so its unrelated
+# animation numbers and sounds cannot override the AK model.
+m = mp5.read_text()
+event_block = """\tint flags;
+#if CLIENT_WEAPONS
+\tflags = FEV_NOTHOST;
+#else
+\tflags = 0;
+#endif
+\tPLAYBACK_EVENT_FULL( flags, m_pPlayer->edict(), m_usMP5, 0.0f, g_vecZero, g_vecZero, vecDir.x, vecDir.y, 0, 0, 0, 0 );"""
+event_replacement = """\t// ANON STRIKE: play the AK's own shoot sequence and sound.
+\tSendWeaponAnim( RANDOM_LONG( MP5_FIRE1, MP5_FIRE3 ) );
+\tEMIT_SOUND( ENT( m_pPlayer->pev ), CHAN_WEAPON, "weapons/ak47-1.wav", 1.0f, ATTN_NORM );"""
+if "ANON STRIKE: play the AK's own shoot sequence" not in m:
+    if m.count(event_block) != 1:
+        raise SystemExit("Expected one stock MP5 primary event block; refusing unsafe AK animation replacement")
+    m = m.replace(event_block, event_replacement, 1)
+
+old_events = """\tm_usMP5 = PRECACHE_EVENT( 1, "events/mp5.sc" );
+\tm_usMP52 = PRECACHE_EVENT( 1, "events/mp52.sc" );"""
+if old_events in m:
+    m = m.replace(old_events, "", 1)
+
+old_secondary = "void CMP5::SecondaryAttack( void )"
+secondary_end = "void CMP5::Reload( void )"
+if old_secondary in m:
+    start = m.index(old_secondary)
+    end = m.index(secondary_end, start)
+    m = m[:start] + """void CMP5::SecondaryAttack( void )
+{
+\t// ANON STRIKE AK-47 has no secondary grenade launcher.
+\tm_flNextSecondaryAttack = UTIL_WeaponTimeBase() + 0.2f;
+}
+
+""" + m[end:]
+elif "has no secondary grenade launcher" not in m:
+    raise SystemExit("Could not locate CMP5 secondary attack; refusing AK weapon cleanup")
+
+m = m.replace('p->pszAmmo2 = "ARgrenades";', 'p->pszAmmo2 = NULL;', 1)
+m = m.replace('p->iMaxAmmo2 = M203_GRENADE_MAX_CARRY;', 'p->iMaxAmmo2 = -1;', 1)
+
+old_deploy = """BOOL CMP5::Deploy()
+{
+\treturn DefaultDeploy( "models/v_ak47.mdl", "models/p_ak47.mdl", MP5_DEPLOY, "mp5" );
+}"""
+new_deploy = """BOOL CMP5::Deploy()
+{
+\tBOOL deployed = DefaultDeploy( "models/v_ak47.mdl", "models/p_ak47.mdl", MP5_DEPLOY, "mp5" );
+\tif( deployed )
+\t{
+\t\t// Keep the draw animation visible for its measured 1.08-second duration.
+\t\tm_pPlayer->m_flNextAttack = UTIL_WeaponTimeBase() + 1.1f;
+\t\tm_flTimeWeaponIdle = UTIL_WeaponTimeBase() + 1.1f;
+\t}
+\treturn deployed;
+}"""
+if old_deploy in m:
+    m = m.replace(old_deploy, new_deploy, 1)
+elif "measured 1.08-second duration" not in m:
+    raise SystemExit("Expected AK deploy function; refusing unsafe deploy timing edit")
+
+m = m.replace("DefaultReload( MP5_MAX_CLIP, MP5_RELOAD, 1.5f );",
+              "DefaultReload( MP5_MAX_CLIP, MP5_RELOAD, 1.9f );", 1)
+mp5.write_text(m)
+
+weapon_header = Path("dlls/weapons.h")
+wh = weapon_header.read_text()
+old_event_fields = """private:
+\tunsigned short m_usMP5;
+\tunsigned short m_usMP52;
+};"""
+if old_event_fields in wh:
+    wh = wh.replace(old_event_fields, "};", 1)
+weapon_header.write_text(wh)
