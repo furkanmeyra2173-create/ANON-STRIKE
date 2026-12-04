@@ -61,7 +61,7 @@ if "CHalfLifeTeamplay::GetPlayerSpawnSpot" not in s:
     source.write_text(s.replace(needle_s, spawn, 1))
 
 # ANON STRIKE mobile sprint:
-# - the sprint touch button sends +speed, which is mapped to GoldSrc IN_RUN
+# - +speed is mapped to GoldSrc IN_RUN for keyboard/configured input
 # - pushing the analog stick fully forward activates the same state
 # - normal movement is capped at 320 and sprint at 400 units/sec
 input_cpp = Path("cl_dll/input.cpp")
