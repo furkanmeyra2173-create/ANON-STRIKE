@@ -15,7 +15,7 @@ if num_seq < 2 or seq_index < 0 or seq_index + num_seq * 176 > len(data):
 reload_index = None
 for i in range(num_seq):
     off = seq_index + i * 176
-    label = data[off:off + 32].split(b"\\0", 1)[0].decode("latin-1", "replace")
+    label = data[off:off + 32].split(bytes([0]), 1)[0].decode("latin-1", "replace)
     if label.lower() == "reload":
         reload_index = off
         break
