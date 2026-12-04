@@ -33,9 +33,14 @@ def inspect(path):
     num_parts, part_index = i32(data, 204), i32(data, 208)
 
     sequences = []
+    sequence_details = []
     for n in range(max(0, num_seq)):
         off = seq_index + n * 176
-        sequences.append(read_name(data, off, 32))
+        label = read_name(data, off, 32)
+        fps = struct.unpack_from("<f", data, off + 32)[0]
+        frames = i32(data, off + 56)
+        sequences.append(label)
+        sequence_details.append((label, frames, fps, (frames / fps) if fps > 0 else 0.0))
 
     bones = []
     for n in range(max(0, num_bones)):
@@ -71,6 +76,7 @@ def inspect(path):
         "textures": textures,
         "bodyparts": bodyparts,
         "sequences": sequences,
+        "sequence_details": sequence_details,
     }
 
 models = sorted(ROOT.rglob("*.mdl"))
@@ -83,8 +89,12 @@ for path in models:
         report = inspect(path)
         reports.append(report)
         print(f"OK {report['file']} v{report['version']} bytes={report['bytes']} bones={report['bones']} textures={len(report['textures'])} sequences={len(report['sequences'])}")
+        if path.name.lower() in ("v_ak47.mdl", "v_hands.mdl"):
+            print(f"  {path.name.upper()} BODY PARTS:", ", ".join(report["bodyparts"]) or "(none)")
+            print(f"  {path.name.upper()} HAND/ARM BONES:", ", ".join(report["hand_arm_bones"]) or "(none detected)")
         if path.name.lower() == "v_ak47.mdl":
             print("  AK47 SEQUENCES:", " | ".join(f"{i}:{name}" for i, name in enumerate(report["sequences"])))
+            print("  AK47 ANIMATION TIMINGS:", " | ".join(f"{name}={frames}/{fps:.1f}fps ({duration:.2f}s)" for name, frames, fps, duration in report["sequence_details"]))
             print("  AK47 HAND/ARM BONES:", ", ".join(report["hand_arm_bones"]) or "(none detected)")
             print("  AK47 TEXTURES:", ", ".join(report["textures"]) or "(none)")
             print("  AK47 BODYPARTS:", ", ".join(report["bodyparts"]) or "(none)")
