@@ -1,0 +1,33 @@
+ANON STRIKE — ANDROID INSTALL REQUIREMENTS
+
+IMPORTANT: ANON STRIKE is a GoldSrc/Xash3D mod, not a standalone game.
+Xash3D requires the original Valve/GoldSrc base game data. This project does not
+redistribute proprietary Half-Life files.
+
+Before launching:
+1. Use a legally acquired Half-Life installation and copy its complete "valve"
+   folder (not just gfx.wad) to the Xash3D data directory.
+2. On the standard Xash3D FWGS Android setup, the layout should be:
+
+   Internal storage/
+     xash/
+       valve/
+         gfx.wad
+         ...
+       anonstrike/
+         gameinfo.txt
+         maps/
+         models/
+         sound/
+         dlls/
+         cl_dlls/
+
+3. Confirm that this exact file exists:
+   Internal storage/xash/valve/gfx.wad
+
+4. Keep the mod folder name lowercase: "anonstrike".
+5. Launch ANON STRIKE from Xash3D.
+
+If "Host_InitCommon: couldn't load gfx.wad" appears, Xash3D cannot see the
+base Valve game data. Check the folder location and spelling. Do not copy
+gfx.wad into anonstrike; it belongs in the sibling "valve" folder.
