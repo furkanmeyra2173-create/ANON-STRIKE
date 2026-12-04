@@ -1,7 +1,8 @@
 diff --git a/dlls/teamplay_gamerules.h b/dlls/teamplay_gamerules.h
 --- a/dlls/teamplay_gamerules.h
 +++ b/dlls/teamplay_gamerules.h
-@@
+@@ -43,6 +43,7 @@
+ 	virtual void UpdateGameMode( CBasePlayer *pPlayer );  // the client needs to be informed of the current game mode
  	virtual void PlayerKilled( CBasePlayer *pVictim, entvars_t *pKiller, entvars_t *pInflictor );
  	virtual void Think( void );
 +	virtual edict_t *GetPlayerSpawnSpot( CBasePlayer *pPlayer );
@@ -10,13 +11,10 @@ diff --git a/dlls/teamplay_gamerules.h b/dlls/teamplay_gamerules.h
 diff --git a/dlls/teamplay_gamerules.cpp b/dlls/teamplay_gamerules.cpp
 --- a/dlls/teamplay_gamerules.cpp
 +++ b/dlls/teamplay_gamerules.cpp
-@@
- const char *CHalfLifeTeamplay::SetDefaultPlayerTeam( CBasePlayer *pPlayer )
- {
-@@
+@@ -198,6 +198,42 @@
  	return pPlayer->m_szTeamName;
  }
-+
+ 
 +// ANON STRIKE: the India BSP uses info_player_deathmatch for Terrorists
 +// and info_player_start for Counter-Terrorists.
 +edict_t *CHalfLifeTeamplay::GetPlayerSpawnSpot( CBasePlayer *pPlayer )
@@ -54,7 +52,7 @@ diff --git a/dlls/teamplay_gamerules.cpp b/dlls/teamplay_gamerules.cpp
 +	pPlayer->pev->fixangle = TRUE;
 +	return pSpot->edict();
 +}
- 
++
  //=========================================================
  // InitHUD
  //=========================================================
