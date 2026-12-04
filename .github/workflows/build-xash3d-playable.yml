@@ -39,10 +39,10 @@ jobs:
           path: hlsdk
           submodules: recursive
 
-      - name: Apply ANON STRIKE team spawn patch
+      - name: Apply ANON STRIKE team spawn changes
         run: |
           set -euo pipefail
-          git -C hlsdk apply "$GITHUB_WORKSPACE/xash3d/patches/0001-team-specific-spawns.patch"
+          python3 "$GITHUB_WORKSPACE/xash3d/scripts/apply-team-spawns.py"
 
       - name: Configure mod output directory
         working-directory: hlsdk
