@@ -66,7 +66,16 @@ def inspect(path):
     bodyparts = []
     for n in range(max(0, num_parts)):
         off = part_index + n * 76
-        bodyparts.append(f"{read_name(data, off, 64)} (models={i32(data, off + 64)})")
+        part_name = read_name(data, off, 64)
+        model_count = i32(data, off + 64)
+        model_index = i32(data, off + 72)
+        submodels = []
+        for model_number in range(max(0, model_count)):
+            model_offset = model_index + model_number * 112
+            model_name = read_name(data, model_offset, 64)
+            mesh_count = i32(data, model_offset + 72)
+            submodels.append(f"{model_name}:meshes={mesh_count}")
+        bodyparts.append(f"{part_name} (models={model_count}; {', '.join(submodels)})")
 
     for label, count, offset, stride in (
         ("sequence", num_seq, seq_index, 176),
