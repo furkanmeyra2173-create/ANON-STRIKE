@@ -16,7 +16,7 @@ if count < 2 or index < 0 or index + count * 76 > len(data):
     raise SystemExit(f"ERROR: invalid AK bodypart table count={count} index={index}")
 
 last = data[index + (count - 1) * 76:index + (count - 1) * 76 + 64]
-last_name = last.split(b"\\0", 1)[0].decode("latin-1", "replace").strip().lower()
+last_name = last.split(b"\0", 1)[0].decode("latin-1", "replace").strip().lower()
 if last_name != "weapon":
     raise SystemExit(f"ERROR: expected final AK bodypart 'weapon', got {last_name!r}")
 
