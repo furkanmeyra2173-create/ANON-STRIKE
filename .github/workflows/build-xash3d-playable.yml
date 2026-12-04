@@ -40,6 +40,7 @@ jobs:
           submodules: recursive
 
       - name: Apply ANON STRIKE team spawn changes
+        working-directory: hlsdk
         run: |
           set -euo pipefail
           python3 "$GITHUB_WORKSPACE/xash3d/scripts/apply-team-spawns.py"
