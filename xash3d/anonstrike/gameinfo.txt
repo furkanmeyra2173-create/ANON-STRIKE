@@ -10,6 +10,6 @@ sp_entity "info_player_start"
 gamedll "dlls/hl.dll"
 gamedll_linux "dlls/hl.so"
 dllpath "cl_dlls"
-nomodels 1
+nomodels 0
 noskills 1
 max_edicts 2048
