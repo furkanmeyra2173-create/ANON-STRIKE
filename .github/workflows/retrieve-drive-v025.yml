@@ -1,0 +1,78 @@
+name: Retrieve ANON STRIKE v0.25 from user Drive
+on:
+  push:
+    branches: [inspect-drive-v025-temp]
+    paths:
+      - ".github/workflows/retrieve-drive-v025.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  retrieve:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Download the exact user-provided Drive ZIP
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install --disable-pip-version-check gdown==5.2.0
+          gdown --fuzzy "https://drive.google.com/file/d/1CF_5CGt1ISw8xZeeoQx7JdcvhkTZ1ICx/view" -O ANON-STRIKE-v0.25.zip
+          test -s ANON-STRIKE-v0.25.zip
+
+      - name: Validate archive and inspect source files
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          from pathlib import Path
+          import hashlib, zipfile
+          p = Path("ANON-STRIKE-v0.25.zip")
+          data = p.read_bytes()
+          if not zipfile.is_zipfile(p):
+              raise SystemExit("ERROR: downloaded file is not a ZIP archive")
+          with zipfile.ZipFile(p) as z:
+              bad = z.testzip()
+              if bad:
+                  raise SystemExit(f"ERROR: corrupt ZIP member: {bad}")
+              names = z.namelist()
+              report = [
+                  "ANON STRIKE v0.25 source retrieval report",
+                  f"Archive: {p.name}",
+                  f"Size: {len(data)} bytes",
+                  f"SHA256: {hashlib.sha256(data).hexdigest()}",
+                  f"Members: {len(names)}",
+                  "",
+                  "ARCHIVE MEMBERS:"
+              ]
+              report.extend(names)
+              report.extend(["", "IMPORTANT TEXT FILES:"])
+              for name in ("gameinfo.txt", "liblist.gam", "MANIFEST.txt", "INSTALL-ANDROID.txt", "MDL-REPORT.txt"):
+                  matches = [n for n in names if n == name or n.endswith("/" + name)]
+                  if not matches:
+                      report.append(f"--- {name}: NOT FOUND ---")
+                      continue
+                  for match in matches:
+                      report.append(f"--- {match} ---")
+                      try:
+                          content = z.read(match).decode("utf-8", errors="replace")
+                          report.append(content[:20000])
+                      except Exception as exc:
+                          report.append(f"READ ERROR: {exc}")
+              Path("SOURCE-INSPECTION.txt").write_text("\n".join(report), encoding="utf-8")
+          PY
+
+      - name: Upload source ZIP and inspection report
+        uses: actions/upload-artifact@v4
+        with:
+          name: ANON-STRIKE-v0.25-source-inspection
+          path: |
+            ANON-STRIKE-v0.25.zip
+            SOURCE-INSPECTION.txt
+          retention-days: 7
