@@ -53,6 +53,7 @@ jobs:
           print("TGA textures:", len(list((root / "gfx/env").glob("*.tga"))))
           print("WAV sounds:", len(list((root / "sound/weapons").glob("*.wav"))))
           PY
+          python3 xash3d/scripts/inspect-goldsrc-mdl.py "$ROOT/models"
           cat > "$ROOT/ASSET-MANIFEST.txt" <<'EOF'
           ANON STRIKE Xash3D asset package
           Map: maps/css_india_go.bsp
