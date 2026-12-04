@@ -140,3 +140,30 @@ jobs:
           name: ANON-STRIKE-Xash3D-playable-prototype
           path: dist/anonstrike/
           retention-days: 14
+
+
+  import-v025-source:
+    name: Import shared v0.25 source for inspection
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download shared project archive and error image
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install --disable-pip-version-check --quiet gdown
+          mkdir -p "$RUNNER_TEMP/anon-strike-v025"
+          gdown --fuzzy "https://drive.google.com/file/d/1CF_5CGt1ISw8xZeeoQx7JdcvhkTZ1ICx/view" -O "$RUNNER_TEMP/anon-strike-v025/ANON-STRIKE-v0.25.zip"
+          gdown --fuzzy "https://drive.google.com/file/d/1p4dzY9Oe0rogKV8QBgTLKg6D_o4Bm7nR/view" -O "$RUNNER_TEMP/anon-strike-v025/IMG-20261204-WA0009.jpg"
+          test -s "$RUNNER_TEMP/anon-strike-v025/ANON-STRIKE-v0.25.zip"
+          test -s "$RUNNER_TEMP/anon-strike-v025/IMG-20261204-WA0009.jpg"
+          unzip -tq "$RUNNER_TEMP/anon-strike-v025/ANON-STRIKE-v0.25.zip"
+          file "$RUNNER_TEMP/anon-strike-v025/ANON-STRIKE-v0.25.zip" "$RUNNER_TEMP/anon-strike-v025/IMG-20261204-WA0009.jpg"
+          sha256sum "$RUNNER_TEMP/anon-strike-v025/"*
+
+      - name: Upload source files for inspection
+        uses: actions/upload-artifact@v4
+        with:
+          name: ANON-STRIKE-v0.25-source-import
+          path: ${{ runner.temp }}/anon-strike-v025/
+          if-no-files-found: error
+          retention-days: 3
