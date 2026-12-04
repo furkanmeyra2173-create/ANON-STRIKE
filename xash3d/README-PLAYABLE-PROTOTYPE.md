@@ -6,9 +6,11 @@ This is the separate GoldSrc/Xash3D track. The Godot project on the other branch
 - Load the supplied GoldSrc BSP map `css_india_go`.
 - Use the HLSDK-compatible server/client game libraries built for Android ARM64.
 - Package the AK-47 MDL models and WAV sounds with the map.
-- Include an ANON STRIKE mobile touch profile: left analog movement, right drag-to-look, fire, jump, reload, crouch, use, weapon cycling, and sprint.
-- Full-forward joystick input automatically requests sprint.
-- The current milestone is still a prototype. AK first-person model integration, verified hand placement/animations, bots, and a custom lobby are not yet confirmed.
+- Include an ANON STRIKE mobile touch profile: left analog movement, right drag-to-look, fire, jump, reload, crouch, use, drop, weapon cycling, and automatic sprint when the stick is pushed fully forward.
+- Connect the supplied AK-47 view/player/world models to the SDK weapon entity, with a 30-round magazine, matching draw/fire/reload sequences, custom fire sound, and embedded reload/draw sound events.
+- Tune the AK reload sequence to 3 seconds and generate a hands-only viewmodel from the model's separate arm/hand bodyparts; dropping the final weapon switches to this model.
+- The map is validated as BSP30 with 16 Terrorist and 16 Counter-Terrorist spawn entities. All packaged GoldSrc MDL models pass header/table checks.
+- This remains a prototype: device-side feel/visual verification, bots, and a custom lobby are still pending.
 
 ## Important runtime dependency
 Xash3D is an engine, not a standalone game. The mod needs compatible game libraries and the resources those libraries reference. The package does not contain proprietary Half-Life/Counter-Strike game data. If the stock SDK client/server libraries request base Valve resources that are not present, the first test will expose those missing dependencies; they must be replaced with ANON STRIKE-owned assets before the mod can be called standalone.
