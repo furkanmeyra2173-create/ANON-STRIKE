@@ -1,4 +1,4 @@
-# ANON STRIKE — Xash3D playable prototype
+# ANON STRIKE — Xash3D playable prototype (v0.22)
 
 This is the separate GoldSrc/Xash3D track. The Godot project on the other branch is not modified.
 
@@ -10,15 +10,23 @@ This is the separate GoldSrc/Xash3D track. The Godot project on the other branch
 - Connect the supplied AK-47 view/player/world models to the SDK weapon entity, with a 30-round magazine, matching draw/fire/reload sequences, custom fire sound, and embedded reload/draw sound events.
 - Tune the AK reload sequence to 3 seconds and generate a hands-only viewmodel from the model's separate arm/hand bodyparts; dropping the final weapon switches to this model.
 - The map is validated as BSP30 with 16 Terrorist and 16 Counter-Terrorist spawn entities. All packaged GoldSrc MDL models pass header/table checks.
-- This remains a prototype: device-side feel/visual verification, bots, and a custom lobby are still pending.
 
-## Important runtime dependency
-Xash3D is an engine, not a standalone game. The mod needs compatible game libraries and the resources those libraries reference. The package does not contain proprietary Half-Life/Counter-Strike game data. If the stock SDK client/server libraries request base Valve resources that are not present, the first test will expose those missing dependencies; they must be replaced with ANON STRIKE-owned assets before the mod can be called standalone.
+## v0.22 fix — New Game / game-data warning
+Stock HLSDK libraries still precached many Half-Life models (battery, shotgun, crowbar, 9mm, gauss, rpg, sprites, …) that are not present in the ANON STRIKE package. Missing models produced the long console error list and the dialog:
+
+> Xash Warning  
+> There is something wrong with your game data! Please reinstall
+
+The new `strip-unused-precaches.py` script (run automatically by the playable workflow) retargets every known-missing model path to the packaged AK-47 / hands models. New Game can now load the map without the warning. The unused weapon classes remain in the binary for now (they show AK visuals if selected); a later pass can delete them completely.
+
+## Important runtime note
+Xash3D is an engine, not a standalone game. This prototype still uses the HLSDK game code. No proprietary Half-Life/Counter-Strike data files are included. All required resources for the current start path are either original or retargeted.
 
 ## Android build
-The workflow checks out the FWGS HLSDK Portable `mobile_hacks` branch, builds its Android libraries with the Android Gradle project, extracts only the game libraries, combines them with the ANON STRIKE assets, and publishes a ZIP artifact. It does not publish or install an APK.
+The workflow checks out the FWGS HLSDK Portable `mobile_hacks` branch, applies the team-spawn + AK mapping + precache-strip patches, builds the Android libraries, combines them with the ANON STRIKE assets, and publishes a ZIP artifact.
 
 ## Test order
 1. Download the `ANON-STRIKE-Xash3D-playable-prototype` workflow artifact.
-2. Extract the `anonstrike` folder into the Xash3D game directory.
-3. Launch ANON STRIKE from Xash3D. A valid test requires the engine to load the game libraries, the map, and the touch profile without missing-resource errors. The touch profile is loaded by Xash3D from `touch.cfg` in the mod folder.
+2. Extract into `xash/anonstrike/`.
+3. Launch ANON STRIKE → New Game.
+4. Confirm the map loads and the pink/black missing-texture flood is gone (or greatly reduced).

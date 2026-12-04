@@ -45,6 +45,12 @@ jobs:
           set -euo pipefail
           python3 "$GITHUB_WORKSPACE/xash3d/scripts/apply-team-spawns.py"
 
+      - name: Strip unused HL precaches (fix game-data warning)
+        working-directory: hlsdk
+        run: |
+          set -euo pipefail
+          python3 "$GITHUB_WORKSPACE/xash3d/scripts/strip-unused-precaches.py"
+
       - name: Validate ANON STRIKE build scripts
         run: python3 -m py_compile xash3d/scripts/*.py
       - name: Configure mod output directory

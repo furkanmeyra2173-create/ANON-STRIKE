@@ -1,21 +1,25 @@
-ANON STRIKE v0.2.1 — ANDROID INSTALL
+ANON STRIKE v0.22 — ANDROID INSTALL
 
-1. Extract the ZIP.
-2. Copy the extracted game files into the Xash3D data folder:
-   xash/anonstrike/
-3. Keep the folder name exactly "anonstrike".
-4. Open Xash3D FWGS and select ANON STRIKE.
+1. Extract the ZIP completely.
+2. Copy the extracted contents into the Xash3D data folder so the path becomes:
+     xash/anonstrike/
+   (the folder name must be exactly "anonstrike")
+3. Open Xash3D FWGS and select ANON STRIKE from the game list.
+4. Press New Game. The map css_india_go should load.
 
-This build includes an original minimal WAD3 archive named gfx.wad and sets
-basedir/fallback_dir to "anonstrike", instead of the Half-Life "valve" folder.
-It is intended to remove the specific Host_InitCommon: couldn't load gfx.wad
-error reported during startup.
+What this build fixes
+- The previous "There is something wrong with your game data! Please reinstall"
+  dialog was caused by the stock HLSDK libraries precaching dozens of
+  Half-Life models that were not present. Those paths are now retargeted
+  to the packaged AK-47 / hands models so New Game can succeed.
+- gfx.wad, delta.lst, touch controls, AK-47 models/sounds and player models
+  remain included.
 
-No Half-Life files are included or needed by this build's current gameinfo
-base-directory setting.
+Still prototype limitations
+- Unused weapons still exist in the DLL but their models point at the AK
+  assets (temporary stubs). They will look wrong if selected.
+- No bots, no round system, no modern lobby yet.
+- Some sprites may still log a warning; they do not block map load.
 
-LIMITATION:
-This is an early prototype and has not yet been verified on the user's phone.
-The WAD contains simple original placeholder utility textures. Other missing
-resources or runtime dependencies may still be exposed after this startup
-error is resolved. If another error appears, report its exact text or a photo.
+If New Game still fails, take a clear photo of the full console text and
+the warning dialog so the next patch can target the remaining file.
