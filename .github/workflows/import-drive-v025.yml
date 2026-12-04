@@ -16,8 +16,8 @@ jobs:
           set -euo pipefail
           python -m pip install --disable-pip-version-check --quiet gdown
           mkdir -p "$RUNNER_TEMP/anon-strike-v025"
-          gdown --fuzzy "https://drive.google.com/file/d/1CF_5CGt1ISw8xZeeoQx7JdcvhkTZ1ICx/view" -O "$RUNNER_TEMP/anon-strike-v025/ANON-STRIKE-v0.25.zip"
-          gdown --fuzzy "https://drive.google.com/file/d/1p4dzY9Oe0rogKV8QBgTLKg6D_o4Bm7nR/view" -O "$RUNNER_TEMP/anon-strike-v025/IMG-20261204-WA0009.jpg"
+          gdown --retries 3 "https://drive.google.com/uc?id=1CF_5CGt1ISw8xZeeoQx7JdcvhkTZ1ICx" -O "$RUNNER_TEMP/anon-strike-v025/ANON-STRIKE-v0.25.zip"
+          gdown --retries 3 "https://drive.google.com/uc?id=1p4dzY9Oe0rogKV8QBgTLKg6D_o4Bm7nR" -O "$RUNNER_TEMP/anon-strike-v025/IMG-20261204-WA0009.jpg"
           test -s "$RUNNER_TEMP/anon-strike-v025/ANON-STRIKE-v0.25.zip"
           test -s "$RUNNER_TEMP/anon-strike-v025/IMG-20261204-WA0009.jpg"
           unzip -tq "$RUNNER_TEMP/anon-strike-v025/ANON-STRIKE-v0.25.zip"
