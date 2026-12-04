@@ -79,6 +79,7 @@ jobs:
           cp -a xash3d/anonstrike/models/player dist/anonstrike/models/
           cp xash3d/anonstrike/gameinfo.txt dist/anonstrike/
           cp xash3d/anonstrike/config.cfg dist/anonstrike/
+          cp xash3d/anonstrike/server.cfg dist/anonstrike/
           test -s dist/anonstrike/maps/css_india_go.bsp
 
       - name: Extract ARM64 SDK libraries from Android build
