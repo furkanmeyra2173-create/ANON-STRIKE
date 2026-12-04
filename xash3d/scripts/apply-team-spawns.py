@@ -342,3 +342,11 @@ old_event_fields = """private:
 if old_event_fields in wh:
     wh = wh.replace(old_event_fields, "};", 1)
 weapon_header.write_text(wh)
+
+# The custom AK firing animation no longer consumes the old MP5 event's
+# returned direction vector; keep the server weapon code warning-free.
+m = mp5.read_text()
+if "ANON STRIKE: play the AK's own shoot sequence" in m:
+    m = m.replace("\tVector vecDir;\n", "", 1)
+    m = m.replace("vecDir = m_pPlayer->FireBulletsPlayer(", "m_pPlayer->FireBulletsPlayer(")
+    mp5.write_text(m)
