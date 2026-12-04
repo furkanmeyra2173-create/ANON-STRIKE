@@ -25,8 +25,13 @@ for index in range(15):
 
 entity_offset, entity_length = lumps[0]
 entities = data[entity_offset:entity_offset + entity_length].decode("latin-1", "replace")
+classes = re.findall(r'"classname"\\s+"([^"]+)"', entities, flags=re.IGNORECASE)
+print(f"BSP HEADER: version={version}, entity_lump_offset={entity_offset}, entity_lump_bytes={entity_length}")
+print("ENTITY PREVIEW:", repr(entities[:600]))
+print("PLAYER ENTITY CLASSES:", sorted({name for name in classes if "player" in name.lower()}))
+
 def count(classname):
-    return len(re.findall(r'"classname"\s+"'+re.escape(classname)+r'"', entities))
+    return sum(1 for name in classes if name.lower() == classname.lower())
 
 terror_spawns = count("info_player_deathmatch")
 ct_spawns = count("info_player_start")
