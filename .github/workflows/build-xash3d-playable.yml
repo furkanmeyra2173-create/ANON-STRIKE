@@ -89,6 +89,8 @@ jobs:
           cp xash3d/anonstrike/server.cfg dist/anonstrike/
           cp xash3d/anonstrike/touch.cfg dist/anonstrike/
           python3 xash3d/scripts/inspect-goldsrc-mdl.py dist/anonstrike/models | tee dist/anonstrike/MDL-REPORT.txt
+          echo "=== PACKAGED WEAPON SOUNDS ==="
+          find dist/anonstrike/sound -type f -printf '%P\\n' | sort || true
           test -s dist/anonstrike/maps/css_india_go.bsp
           test -s dist/anonstrike/game.cfg
           test -s dist/anonstrike/touch.cfg
