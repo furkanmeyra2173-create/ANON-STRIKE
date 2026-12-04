@@ -87,8 +87,11 @@ jobs:
           cp xash3d/anonstrike/game.cfg dist/anonstrike/
           cp xash3d/anonstrike/config.cfg dist/anonstrike/
           cp xash3d/anonstrike/server.cfg dist/anonstrike/
+          cp xash3d/anonstrike/touch.cfg dist/anonstrike/
+          python3 xash3d/scripts/inspect-goldsrc-mdl.py dist/anonstrike/models | tee dist/anonstrike/MDL-REPORT.txt
           test -s dist/anonstrike/maps/css_india_go.bsp
           test -s dist/anonstrike/game.cfg
+          test -s dist/anonstrike/touch.cfg
 
       - name: Extract ARM64 SDK libraries from Android build
         run: |
