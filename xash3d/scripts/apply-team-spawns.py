@@ -179,3 +179,69 @@ if "#define MP5_MAX_CLIP\t\t\t30" not in wh:
     if wh.count("#define MP5_MAX_CLIP\t\t\t50") != 1:
         raise SystemExit("Expected one 50-round MP5 clip constant; refusing unsafe AK magazine change")
     weapon_header.write_text(wh.replace("#define MP5_MAX_CLIP\t\t\t50", "#define MP5_MAX_CLIP\t\t\t30", 1))
+
+# Keep animated hands visible after the last active weapon is dropped.
+# The build creates v_hands.mdl from the AK model by excluding its separate
+# final "weapon" bodypart; all four hand/forearm bones remain in the model.
+player = Path("dlls/player.cpp")
+pc = player.read_text()
+precache_marker = "void CBasePlayer::Precache( void )\n{"
+precache_addition = precache_marker + "\n\tPRECACHE_MODEL( \"models/v_hands.mdl\" );"
+if "PRECACHE_MODEL( \"models/v_hands.mdl\" )" not in pc:
+    if pc.count(precache_marker) != 1:
+        raise SystemExit("Expected one CBasePlayer::Precache function; refusing unsafe hands model registration")
+    pc = pc.replace(precache_marker, precache_addition, 1)
+
+drop_marker = """\t\t\tif( !g_pGameRules->GetNextBestWeapon( this, pWeapon ) )
+\t\t\t\treturn; // can't drop the item they asked for, may be our last item or something we can't holster"""
+drop_addition = """\t\t\tif( !g_pGameRules->GetNextBestWeapon( this, pWeapon ) )
+\t\t\t{
+\t\t\t\t// ANON STRIKE: allow dropping the final weapon and show empty hands.
+\t\t\t\tif( pWeapon != m_pActiveItem )
+\t\t\t\t\treturn;
+\t\t\t\tpWeapon->Holster();
+\t\t\t\tm_pActiveItem = NULL;
+\t\t\t\tm_pLastItem = NULL;
+\t\t\t\tpev->viewmodel = MAKE_STRING( "models/v_hands.mdl" );
+\t\t\t\tpev->weaponmodel = 0;
+\t\t\t\tpev->weaponanim = 0;
+\t\t\t}"""
+if "ANON STRIKE: allow dropping the final weapon" not in pc:
+    if pc.count(drop_marker) != 1:
+        raise SystemExit("Expected one last-weapon drop guard; refusing unsafe empty-hands change")
+    pc = pc.replace(drop_marker, drop_addition, 1)
+
+remove_marker = """\tif( m_pActiveItem == pItem )
+\t{
+\t\tResetAutoaim();
+\t\tif( bCallHolster )
+\t\t\tpItem->Holster();
+\t\tm_pActiveItem = NULL;
+\t\tpev->viewmodel = 0;
+\t\tpev->weaponmodel = 0;
+\t}
+
+\t// In some cases an item can be both the active and last item"""
+remove_addition = """\tif( m_pActiveItem == pItem )
+\t{
+\t\tResetAutoaim();
+\t\tif( bCallHolster )
+\t\t\tpItem->Holster();
+\t\tm_pActiveItem = NULL;
+\t\tpev->viewmodel = 0;
+\t\tpev->weaponmodel = 0;
+\t}
+
+\tif( !m_pActiveItem && pev->deadflag == DEAD_NO )
+\t{
+\t\tpev->viewmodel = MAKE_STRING( "models/v_hands.mdl" );
+\t\tpev->weaponmodel = 0;
+\t\tpev->weaponanim = 0;
+\t}
+
+\t// In some cases an item can be both the active and last item"""
+if "models/v_hands.mdl" not in pc[pc.find("int CBasePlayer::RemovePlayerItem"):pc.find("int CBasePlayer::GiveAmmo")]:
+    if pc.count(remove_marker) != 1:
+        raise SystemExit("Expected one RemovePlayerItem block; refusing unsafe hands fallback")
+    pc = pc.replace(remove_marker, remove_addition, 1)
+player.write_text(pc)
