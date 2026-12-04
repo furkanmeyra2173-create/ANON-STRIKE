@@ -79,7 +79,7 @@ jobs:
                   normalized = n.replace("\\", "/").lower()
                   if p.suffix.lower() == ".mdl" and "/models/" in "/" + normalized:
                       (Path("dist/anonstrike/models") / p.name).write_bytes(z.read(n))
-                  elif p.suffix.lower() == ".wav" and "sound/weapons/" in normalized:
+                  elif p.suffix.lower() == ".wav":
                       (Path("dist/anonstrike/sound/weapons") / p.name).write_bytes(z.read(n))
           PY
           cp -a xash3d/anonstrike/models/player dist/anonstrike/models/
