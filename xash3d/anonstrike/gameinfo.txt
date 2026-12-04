@@ -1,7 +1,7 @@
 // ANON STRIKE - Xash3D FWGS game definition
 title "ANON STRIKE"
 type "Multiplayer"
-version 0.1
+version 0.21
 basedir "anonstrike"
 fallback_dir "anonstrike"
 startmap "css_india_go"
