@@ -1,0 +1,103 @@
+name: Build ANON STRIKE Xash3D playable prototype
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [xash3d-port]
+    paths:
+      - "xash3d/**"
+      - "map1.zip"
+      - "ak-47-dark-lord.zip"
+      - ".github/workflows/build-xash3d-playable.yml"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout ANON STRIKE
+        uses: actions/checkout@v4
+        with:
+          ref: xash3d-port
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Checkout FWGS HLSDK Portable
+        uses: actions/checkout@v4
+        with:
+          repository: FWGS/hlsdk-portable
+          ref: mobile_hacks
+          path: hlsdk
+
+      - name: Configure mod output directory
+        working-directory: hlsdk
+        run: |
+          sed -i 's/^GAMEDIR=valve /GAMEDIR=anonstrike /' mod_options.txt
+          grep '^GAMEDIR=' mod_options.txt
+
+      - name: Build Android game libraries
+        working-directory: hlsdk/android
+        run: |
+          chmod +x ./gradlew
+          ./gradlew --no-daemon assembleRelease
+
+      - name: Assemble mod folder
+        run: |
+          set -euo pipefail
+          mkdir -p dist/anonstrike/{maps,gfx/env,models,sound/weapons,dlls,cl_dlls}
+          python3 - <<'PY'
+          import zipfile
+          from pathlib import Path
+          with zipfile.ZipFile("map1.zip") as z:
+              for n in z.namelist():
+                  p = Path(n)
+                  if p.name == "css_india_go.bsp" and p.suffix.lower() == ".bsp":
+                      target = Path("dist/anonstrike/maps") / p.name
+                      target.write_bytes(z.read(n))
+                  elif p.suffix.lower() == ".tga" and "gfx/env/" in n.replace("\\", "/"):
+                      target = Path("dist/anonstrike/gfx/env") / p.name
+                      target.write_bytes(z.read(n))
+          with zipfile.ZipFile("ak-47-dark-lord.zip") as z:
+              for n in z.namelist():
+                  p = Path(n)
+                  normalized = n.replace("\\", "/").lower()
+                  if p.suffix.lower() == ".mdl" and "/models/" in "/" + normalized:
+                      (Path("dist/anonstrike/models") / p.name).write_bytes(z.read(n))
+                  elif p.suffix.lower() == ".wav" and "sound/weapons/" in normalized:
+                      (Path("dist/anonstrike/sound/weapons") / p.name).write_bytes(z.read(n))
+          PY
+          cp xash3d/anonstrike/gameinfo.txt dist/anonstrike/
+          cp xash3d/anonstrike/config.cfg dist/anonstrike/
+          test -s dist/anonstrike/maps/css_india_go.bsp
+
+      - name: Extract ARM64 SDK libraries from Android build
+        run: |
+          set -euo pipefail
+          APK="$(find hlsdk/android/app/build/outputs/apk/release -name '*.apk' -print -quit)"
+          test -n "$APK"
+          mkdir -p /tmp/hlsdk-apk
+          unzip -q "$APK" -d /tmp/hlsdk-apk
+          find /tmp/hlsdk-apk/lib -maxdepth 2 -type f -print
+          find /tmp/hlsdk-apk/lib -type f -name '*arm64*.so' -exec cp {} dist/anonstrike/dlls/ \;
+          test -n "$(find dist/anonstrike/dlls -type f -name '*.so' -print -quit)"
+          find dist/anonstrike -maxdepth 3 -type f -printf '%P\n' | sort > dist/anonstrike/MANIFEST.txt
+
+      - name: Package prototype
+        run: |
+          cd dist
+          zip -qr ../ANON-STRIKE-Xash3D-playable-prototype.zip anonstrike
+          cd ..
+          sha256sum ANON-STRIKE-Xash3D-playable-prototype.zip
+
+      - name: Upload prototype ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: ANON-STRIKE-Xash3D-playable-prototype
+          path: ANON-STRIKE-Xash3D-playable-prototype.zip
+          retention-days: 14
