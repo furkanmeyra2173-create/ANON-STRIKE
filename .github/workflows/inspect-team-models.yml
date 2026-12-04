@@ -1,6 +1,9 @@
 name: Inspect ANON STRIKE team model archives
 
 on:
+  push:
+    branches: [xash3d-port]
+    paths: ['.github/workflows/inspect-team-models.yml']
   workflow_dispatch:
 
 permissions:
