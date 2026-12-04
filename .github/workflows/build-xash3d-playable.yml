@@ -94,16 +94,9 @@ jobs:
           test -n "$(find dist/anonstrike/cl_dlls -type f -name '*.so' -print -quit)"
           find dist/anonstrike -maxdepth 3 -type f -printf '%P\n' | sort > dist/anonstrike/MANIFEST.txt
 
-      - name: Package prototype
-        run: |
-          cd dist
-          zip -qr ../ANON-STRIKE-Xash3D-playable-prototype.zip anonstrike
-          cd ..
-          sha256sum ANON-STRIKE-Xash3D-playable-prototype.zip
-
       - name: Upload prototype ZIP
         uses: actions/upload-artifact@v4
         with:
           name: ANON-STRIKE-Xash3D-playable-prototype
-          path: ANON-STRIKE-Xash3D-playable-prototype.zip
+          path: dist/anonstrike/
           retention-days: 14
