@@ -47,7 +47,7 @@ entries = []
 for name, data in lumps:
     pos = header_size + len(payload)
     payload.extend(data)
-    entries.append((pos, len(data), len(data), 0x43, 0, b"\\0\\0", name.encode("ascii")[:15].ljust(16, b"\0")))
+    entries.append((pos, len(data), len(data), 0x43, 0, b"\0\0", name.encode("ascii")[:15].ljust(16, b"\0")))
 table_offset = header_size + len(payload)
 directory = b"".join(struct.pack("<III BB 2s 16s", *e) for e in entries)
 OUT.write_bytes(b"WAD3" + struct.pack("<II", len(entries), table_offset) + payload + directory)
