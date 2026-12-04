@@ -27,17 +27,18 @@ This document tracks the actual lobby and multiplayer implementation. It is not 
 
 - The current DLL is still the generic FWGS Half-Life SDK with its stock teamplay mode; it is not yet a custom ANON STRIKE game DLL.
 - The initial two-team configuration uses terror and gign as the two team model names. GSG9, SAS, and Urban are packaged but are not yet selectable CT appearances.
-- The map has 16 `info_player_deathmatch` and 16 `info_player_start` entities, but custom team-specific spawn selection has not yet been implemented.
+- The map has 16 `info_player_deathmatch` and 16 `info_player_start` entities. The build patch now selects deathmatch starts for `terror` and player-start entities for `gign`; this still needs in-device spawn verification.
 - Counter-Strike-specific buy zones and equipment entities are present in the map; the generic Half-Life DLL does not implement full Counter-Strike round/buy rules.
+- The packaged `touch.cfg` provides left analog movement, right drag-to-look, fire, jump, reload, crouch, use, weapon cycling, and sprint. Full-forward joystick input automatically requests sprint; actual feel and multitouch behavior still need device testing.
 - There is no custom GameUI lobby, room-code service, public dedicated server, or internet matchmaking yet.
 - The mod still depends on compatible base Valve game data; the current ZIP is not a standalone Xash3D installation.
 
 ## Implementation order
 
-1. Implement team-specific spawn selection and round-safe T/CT model assignment in the game DLL.
-2. Add the other CT appearances (GIGN, GSG9, SAS, Urban) without treating them as separate teams.
-3. Add ANON STRIKE weapon behavior and bot practice.
-4. Build and verify the touch-friendly ANON STRIKE GameUI lobby.
+1. Verify team-specific spawns on the actual Xash3D device and finish round-safe T/CT model assignment.
+2. Integrate the AK-47 view/player/world models, inspect the viewmodel hand rig, and verify deploy/reload/fire animation indices.
+3. Add the other CT appearances (GIGN, GSG9, SAS, Urban) without treating them as separate teams.
+4. Add bot practice and the touch-friendly ANON STRIKE GameUI lobby.
 5. Implement room creation, short room codes, invitations, and player/team slots.
 6. Bring up a public internet-reachable dedicated server and test 2–3 remote clients.
 7. Expand to 5v5, add reconnect handling, and only then expose ranked/online matchmaking.
