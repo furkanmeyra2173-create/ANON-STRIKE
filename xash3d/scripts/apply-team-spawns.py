@@ -130,3 +130,52 @@ if "ANON STRIKE: server-authoritative movement speed" not in pc:
     if pc.count(speed_marker) != 1:
         raise SystemExit("Expected one player PreThink client-data update marker; refusing unsafe edit")
     player.write_text(pc.replace(speed_marker, speed_addition, 1))
+
+# Replace the SDK MP5 presentation with the supplied AK-47 model. The MDL
+# audit confirms these exact sequence names and indices: idle1=0, reload=1,
+# draw=2, shoot1=3, shoot2=4, shoot3=5.
+mp5 = Path("dlls/mp5.cpp")
+m = mp5.read_text()
+old_enum = """enum mp5_e
+{
+\tMP5_LONGIDLE = 0,
+\tMP5_IDLE1,
+\tMP5_LAUNCH,
+\tMP5_RELOAD,
+\tMP5_DEPLOY,
+\tMP5_FIRE1,
+\tMP5_FIRE2,
+\tMP5_FIRE3
+};"""
+new_enum = """enum mp5_e
+{
+\tMP5_LONGIDLE = 0, // AK47 idle1
+\tMP5_IDLE1 = 0,
+\tMP5_LAUNCH = 5,   // AK47 shoot3 fallback
+\tMP5_RELOAD = 1,   // AK47 reload
+\tMP5_DEPLOY = 2,   // AK47 draw
+\tMP5_FIRE1 = 3,    // AK47 shoot1
+\tMP5_FIRE2 = 4,    // AK47 shoot2
+\tMP5_FIRE3 = 5     // AK47 shoot3
+};"""
+if "AK47 idle1" not in m:
+    if m.count(old_enum) != 1:
+        raise SystemExit("Expected original MP5 animation enum; refusing unsafe AK animation mapping")
+    m = m.replace(old_enum, new_enum, 1)
+for old, new in (
+    ("models/v_9mmAR.mdl", "models/v_ak47.mdl"),
+    ("models/p_9mmAR.mdl", "models/p_ak47.mdl"),
+    ("models/w_9mmAR.mdl", "models/w_ak47.mdl"),
+):
+    if old in m:
+        m = m.replace(old, new)
+    elif new not in m:
+        raise SystemExit(f"Expected MP5 model path {old}; refusing unsafe AK model mapping")
+mp5.write_text(m)
+
+weapon_header = Path("dlls/weapons.h")
+wh = weapon_header.read_text()
+if "#define MP5_MAX_CLIP\t\t\t30" not in wh:
+    if wh.count("#define MP5_MAX_CLIP\t\t\t50") != 1:
+        raise SystemExit("Expected one 50-round MP5 clip constant; refusing unsafe AK magazine change")
+    weapon_header.write_text(wh.replace("#define MP5_MAX_CLIP\t\t\t50", "#define MP5_MAX_CLIP\t\t\t30", 1))
