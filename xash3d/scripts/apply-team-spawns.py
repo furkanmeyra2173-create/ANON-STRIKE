@@ -245,3 +245,24 @@ if "models/v_hands.mdl" not in pc[pc.find("int CBasePlayer::RemovePlayerItem"):p
         raise SystemExit("Expected one RemovePlayerItem block; refusing unsafe hands fallback")
     pc = pc.replace(remove_marker, remove_addition, 1)
 player.write_text(pc)
+
+# Precache the supplied AK-47 sound set so viewmodel animation events can use it.
+m = mp5.read_text()
+old_sounds = """\tPRECACHE_SOUND( "weapons/hks1.wav" );// H to the K
+\tPRECACHE_SOUND( "weapons/hks2.wav" );// H to the K
+\tPRECACHE_SOUND( "weapons/hks3.wav" );// H to the K"""
+new_sounds = """\t// ANON STRIKE AK-47 firing, reload and draw sounds.
+\tPRECACHE_SOUND( "weapons/ak47-1.wav" );
+\tPRECACHE_SOUND( "weapons/ak47_boltback.wav" );
+\tPRECACHE_SOUND( "weapons/ak47_boltpull.wav" );
+\tPRECACHE_SOUND( "weapons/ak47_boltrelease.wav" );
+\tPRECACHE_SOUND( "weapons/ak47_clipin.wav" );
+\tPRECACHE_SOUND( "weapons/ak47_clipout.wav" );
+\tPRECACHE_SOUND( "weapons/ak47_draw.wav" );
+\tPRECACHE_SOUND( "weapons/movement1.wav" );
+\tPRECACHE_SOUND( "weapons/movement2.wav" );
+\tPRECACHE_SOUND( "weapons/movement3.wav" );"""
+if "weapons/ak47-1.wav" not in m:
+    if m.count(old_sounds) != 1:
+        raise SystemExit("Expected original MP5 sound precache block; refusing unsafe AK sound setup")
+    mp5.write_text(m.replace(old_sounds, new_sounds, 1))
