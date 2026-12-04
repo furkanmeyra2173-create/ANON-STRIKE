@@ -19,6 +19,9 @@ jobs:
           ref: xash3d-port
           path: project
           token: ${{ secrets.GITHUB_TOKEN }}
+          sparse-checkout: |
+            xash3d/anonstrike/models/player
+          sparse-checkout-cone-mode: true
       - name: Download, validate and extract player models
         run: |
           set -euo pipefail
