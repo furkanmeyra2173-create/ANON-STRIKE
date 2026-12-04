@@ -34,6 +34,7 @@ def inspect(path):
 
     sequences = []
     sequence_details = []
+    sequence_events = []
     for n in range(max(0, num_seq)):
         off = seq_index + n * 176
         label = read_name(data, off, 32)
@@ -41,6 +42,16 @@ def inspect(path):
         frames = i32(data, off + 56)
         sequences.append(label)
         sequence_details.append((label, frames, fps, (frames / fps) if fps > 0 else 0.0))
+        event_count = i32(data, off + 48)
+        event_index = i32(data, off + 52)
+        if event_count < 0 or event_count > 1024 or (event_count and (event_index < 0 or event_index + event_count * 76 > length)):
+            raise ValueError(f"invalid events for sequence {label}: count={event_count} index={event_index}")
+        for event_number in range(event_count):
+            event_offset = event_index + event_number * 76
+            event_frame = i32(data, event_offset)
+            event_code = i32(data, event_offset + 4)
+            event_option = read_name(data, event_offset + 12, 64)
+            sequence_events.append((label, event_frame, event_code, event_option))
 
     bones = []
     for n in range(max(0, num_bones)):
@@ -77,6 +88,7 @@ def inspect(path):
         "bodyparts": bodyparts,
         "sequences": sequences,
         "sequence_details": sequence_details,
+        "sequence_events": sequence_events,
     }
 
 models = sorted(ROOT.rglob("*.mdl"))
@@ -95,6 +107,7 @@ for path in models:
         if path.name.lower() == "v_ak47.mdl":
             print("  AK47 SEQUENCES:", " | ".join(f"{i}:{name}" for i, name in enumerate(report["sequences"])))
             print("  AK47 ANIMATION TIMINGS:", " | ".join(f"{name}={frames}/{fps:.1f}fps ({duration:.2f}s)" for name, frames, fps, duration in report["sequence_details"]))
+            print("  AK47 ANIMATION EVENTS:", " | ".join(f"{seq}@{frame}:event{code}:{option}" for seq, frame, code, option in report["sequence_events"]) or "(none)")
             print("  AK47 HAND/ARM BONES:", ", ".join(report["hand_arm_bones"]) or "(none detected)")
             print("  AK47 TEXTURES:", ", ".join(report["textures"]) or "(none)")
             print("  AK47 BODYPARTS:", ", ".join(report["bodyparts"]) or "(none)")
