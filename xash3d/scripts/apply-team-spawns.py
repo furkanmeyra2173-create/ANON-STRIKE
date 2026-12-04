@@ -330,7 +330,7 @@ elif "measured 1.08-second duration" not in m:
     raise SystemExit("Expected AK deploy function; refusing unsafe deploy timing edit")
 
 m = m.replace("DefaultReload( MP5_MAX_CLIP, MP5_RELOAD, 1.5f );",
-              "DefaultReload( MP5_MAX_CLIP, MP5_RELOAD, 1.9f );", 1)
+              "DefaultReload( MP5_MAX_CLIP, MP5_RELOAD, 3.0f );", 1)
 mp5.write_text(m)
 
 weapon_header = Path("dlls/weapons.h")
