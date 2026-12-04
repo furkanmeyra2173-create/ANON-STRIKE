@@ -13,7 +13,7 @@ if "GetPlayerSpawnSpot( CBasePlayer *pPlayer );" not in h:
 
 s = source.read_text()
 needle_s = "\treturn pPlayer->m_szTeamName;\n}"
-spawn = r'''
+spawn = '''
 \treturn pPlayer->m_szTeamName;
 }
 
