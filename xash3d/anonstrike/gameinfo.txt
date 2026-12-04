@@ -2,8 +2,8 @@
 title "ANON STRIKE"
 type "Multiplayer"
 version 0.1
-basedir "valve"
-fallback_dir "valve"
+basedir "anonstrike"
+fallback_dir "anonstrike"
 startmap "css_india_go"
 mp_entity "info_player_deathmatch"
 sp_entity "info_player_start"
