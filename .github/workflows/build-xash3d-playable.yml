@@ -86,6 +86,7 @@ jobs:
           PY
           cp -a xash3d/anonstrike/models/player dist/anonstrike/models/
           cp xash3d/anonstrike/gameinfo.txt dist/anonstrike/
+          cp xash3d/anonstrike/INSTALL-ANDROID.txt dist/anonstrike/
           cp xash3d/anonstrike/game.cfg dist/anonstrike/
           cp xash3d/anonstrike/config.cfg dist/anonstrike/
           cp xash3d/anonstrike/server.cfg dist/anonstrike/
