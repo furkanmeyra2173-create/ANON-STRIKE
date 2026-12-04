@@ -13,32 +13,39 @@ This document tracks the actual lobby and multiplayer implementation. It is not 
 - T and CT each have five slots. The host can start only when the room is ready.
 - STORE, ranked matchmaking, and progression remain unavailable until their real systems exist.
 
-## Verified assets and package
+## Verified assets and current configuration
 
 - Xash3D/GoldSrc BSP map: `maps/css_india_go.bsp`.
 - AK-47 view, player, and world models plus weapon WAV files.
 - Five GoldSrc v10 player models: terror, gign, gsg9, sas, urban.
-- ARM64 client and HLSDK game libraries are currently packaged by GitHub Actions.
-- `nomodels 0` is set so the engine is not configured to suppress player model selection.
-- `server.cfg` now contains initial internet-server network settings.
+- ARM64 client and HLSDK game libraries are packaged by GitHub Actions.
+- `nomodels 0` allows the engine to accept player model selection.
+- `game.cfg` enables the SDK's basic two-team mode with `terror` and `gign`, and auto-assigns a player to the smaller team.
+- `server.cfg` contains initial internet-server network settings.
 
 ## Current limitations — do not present these as finished
 
-- The packaged game libraries are still the generic FWGS Half-Life SDK build, not a custom ANON STRIKE Counter-Terrorist/terrorist game DLL.
-- The player models are packaged, but T/CT model assignment and an in-game model picker are not implemented yet.
-- The map contains Counter-Strike-specific entities (buy zones, equipment entities, etc.); the generic Half-Life DLL does not implement the complete Counter-Strike rules for them.
+- The current DLL is still the generic FWGS Half-Life SDK with its stock teamplay mode; it is not yet a custom ANON STRIKE game DLL.
+- The initial two-team configuration uses terror and gign as the two team model names. GSG9, SAS, and Urban are packaged but are not yet selectable CT appearances.
+- The map has 16 `info_player_deathmatch` and 16 `info_player_start` entities, but custom team-specific spawn selection has not yet been implemented.
+- Counter-Strike-specific buy zones and equipment entities are present in the map; the generic Half-Life DLL does not implement full Counter-Strike round/buy rules.
 - There is no custom GameUI lobby, room-code service, public dedicated server, or internet matchmaking yet.
 - The mod still depends on compatible base Valve game data; the current ZIP is not a standalone Xash3D installation.
 
 ## Implementation order
 
-1. Build and verify a custom GameUI/menu library with touch-friendly ANON STRIKE navigation.
-2. Implement T/CT game rules, spawn selection, team balancing, and model assignment in the game DLL.
-3. Make the map and weapon load correctly under those rules; then add bot practice.
-4. Implement room creation, short room codes, invitations, and player/team slots.
-5. Bring up a public internet-reachable dedicated server and test 2–3 remote clients.
-6. Expand to 5v5, add reconnect handling, and only then expose ranked/online matchmaking.
+1. Implement team-specific spawn selection and round-safe T/CT model assignment in the game DLL.
+2. Add the other CT appearances (GIGN, GSG9, SAS, Urban) without treating them as separate teams.
+3. Add ANON STRIKE weapon behavior and bot practice.
+4. Build and verify the touch-friendly ANON STRIKE GameUI lobby.
+5. Implement room creation, short room codes, invitations, and player/team slots.
+6. Bring up a public internet-reachable dedicated server and test 2–3 remote clients.
+7. Expand to 5v5, add reconnect handling, and only then expose ranked/online matchmaking.
+
+## Licensing checkpoint
+
+The upstream HLSDK source includes a Valve/Id Software notice restricting use to non-commercial enhancements unless separate permission is obtained. Before any commercial release, replace affected code with a properly licensed clean-room implementation or obtain the required rights. Do not assume the current SDK prototype is cleared for sale.
 
 ## Honesty rule
 
-Never display fake player counts, fake online status, fake matchmaking, or fake currency. Online actions must remain marked as unavailable until a real server and room service are connected.
+Never display fake player counts, fake online status, fake matchmaking, or fake currency. Online actions must remain unavailable until a real server and room service are connected.
