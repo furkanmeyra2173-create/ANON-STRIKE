@@ -88,6 +88,7 @@ jobs:
           cp xash3d/anonstrike/config.cfg dist/anonstrike/
           cp xash3d/anonstrike/server.cfg dist/anonstrike/
           cp xash3d/anonstrike/touch.cfg dist/anonstrike/
+          python3 xash3d/scripts/make-unarmed-viewmodel.py
           python3 xash3d/scripts/validate-goldsrc-map.py dist/anonstrike/maps/css_india_go.bsp
           python3 xash3d/scripts/inspect-goldsrc-mdl.py dist/anonstrike/models | tee dist/anonstrike/MDL-REPORT.txt
           echo "=== PACKAGED WEAPON SOUNDS ==="
@@ -95,6 +96,7 @@ jobs:
           test -s dist/anonstrike/maps/css_india_go.bsp
           test -s dist/anonstrike/game.cfg
           test -s dist/anonstrike/touch.cfg
+          test -s dist/anonstrike/models/v_hands.mdl
 
       - name: Extract ARM64 SDK libraries from Android build
         run: |
