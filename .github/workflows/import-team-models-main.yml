@@ -1,4 +1,5 @@
 name: Import ANON STRIKE team models into Xash3D branch
+# Run import once after both archive uploads.
 
 on:
   push:
