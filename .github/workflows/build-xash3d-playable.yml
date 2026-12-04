@@ -10,6 +10,9 @@ on:
       - "ak-47-dark-lord.zip"
       - ".github/workflows/build-xash3d-playable.yml"
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -107,6 +110,19 @@ jobs:
           cp xash3d/anonstrike/gameinfo.txt dist/anonstrike/
           cp xash3d/anonstrike/config.cfg dist/anonstrike/
           test -s dist/anonstrike/maps/css_india_go.bsp
+
+      - name: Persist extracted player models in Xash3D project
+        run: |
+          set -euo pipefail
+          mkdir -p xash3d/anonstrike/models/player
+          cp -a dist/anonstrike/models/player/. xash3d/anonstrike/models/player/
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add xash3d/anonstrike/models/player
+          if ! git diff --cached --quiet; then
+            git commit -m "[skip ci] Import terrorist and counter-terrorist player models"
+            git push
+          fi
 
       - name: Extract ARM64 SDK libraries from Android build
         run: |
