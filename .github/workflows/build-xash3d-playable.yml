@@ -83,12 +83,12 @@ jobs:
           import zipfile
           from pathlib import Path
           archives = [
-              (Path("/tmp/team-model-zips/terrorist.zip"), Path("dist/anonstrike/source_models/terrorist")),
-              (Path("/tmp/team-model-zips/anti-terrorist.zip"), Path("dist/anonstrike/source_models/counter_terrorist")),
+              (Path("/tmp/team-model-zips/terrorist.zip"), "terrorist"),
+              (Path("/tmp/team-model-zips/anti-terrorist.zip"), "counter-terrorist"),
           ]
-          report = ["ANON STRIKE TEAM MODEL ARCHIVE REPORT", ""]
-          for archive, destination in archives:
-              report += [f"## {archive.name}", f"Archive size: {archive.stat().st_size} bytes", "Files:"]
+          report = ["ANON STRIKE TEAM MODEL REPORT", "", "GoldSrc MDL player models extracted to models/player/.", ""]
+          for archive, team in archives:
+              report += [f"## {team}", f"Archive: {archive.name}", "Extracted models:"]
               with zipfile.ZipFile(archive) as z:
                   for info in z.infolist():
                       if info.is_dir():
@@ -97,19 +97,13 @@ jobs:
                       parts = [part for part in name.split("/") if part not in ("", ".", "..")]
                       if not parts:
                           continue
-                      target = destination.joinpath(*parts)
+                      target = Path("dist/anonstrike").joinpath(*parts)
                       target.parent.mkdir(parents=True, exist_ok=True)
                       target.write_bytes(z.read(info))
                       report.append(f"- {name} ({info.file_size} bytes)")
               report.append("")
           Path("dist/anonstrike/TEAM_MODELS_REPORT.txt").write_text("\n".join(report), encoding="utf-8")
           PY
-          cat > dist/anonstrike/source_models/README.txt <<'EOF'
-          Original team model archive contents, extracted without changing their files.
-          terrorist/       = terrorist team archive
-          counter_terrorist/ = anti-terrorist team archive
-          GoldSrc/Xash3D renders GoldSrc MDL models; GLB/GLTF/FBX files are retained as source assets and need conversion before they can appear in-game.
-          EOF
           cp xash3d/anonstrike/gameinfo.txt dist/anonstrike/
           cp xash3d/anonstrike/config.cfg dist/anonstrike/
           test -s dist/anonstrike/maps/css_india_go.bsp
