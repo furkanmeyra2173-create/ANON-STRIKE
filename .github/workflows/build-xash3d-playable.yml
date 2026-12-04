@@ -84,8 +84,10 @@ jobs:
           mkdir -p /tmp/hlsdk-apk
           unzip -q "$APK" -d /tmp/hlsdk-apk
           find /tmp/hlsdk-apk/lib -maxdepth 2 -type f -print
-          find /tmp/hlsdk-apk/lib -type f -name '*arm64*.so' -exec cp {} dist/anonstrike/dlls/ \;
+          find /tmp/hlsdk-apk/lib -type f -name '*hl*arm64*.so' -exec cp {} dist/anonstrike/dlls/ \;
+          find /tmp/hlsdk-apk/lib -type f -name '*client*arm64*.so' -exec cp {} dist/anonstrike/cl_dlls/ \;
           test -n "$(find dist/anonstrike/dlls -type f -name '*.so' -print -quit)"
+          test -n "$(find dist/anonstrike/cl_dlls -type f -name '*.so' -print -quit)"
           find dist/anonstrike -maxdepth 3 -type f -printf '%P\n' | sort > dist/anonstrike/MANIFEST.txt
 
       - name: Package prototype
