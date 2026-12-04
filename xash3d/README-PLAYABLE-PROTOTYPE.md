@@ -7,7 +7,7 @@ This is the separate GoldSrc/Xash3D track. The Godot project on the other branch
 - Use the HLSDK-compatible server/client game libraries built for Android ARM64.
 - Package the AK-47 MDL models and WAV sounds with the map.
 - Include an ANON STRIKE mobile touch profile: left analog movement, right drag-to-look, fire, jump, reload, crouch, use, weapon cycling, and sprint.
-- Full-forward joystick input requests sprint; a separate sprint button is also available.
+- Full-forward joystick input automatically requests sprint.
 - The current milestone is still a prototype. AK first-person model integration, verified hand placement/animations, bots, and a custom lobby are not yet confirmed.
 
 ## Important runtime dependency
