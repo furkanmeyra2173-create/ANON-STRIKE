@@ -28,8 +28,8 @@ jobs:
       - name: Prepare Android SDK
         run: |
           echo "ANDROID_HOME=$ANDROID_HOME"
-          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses || true
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-34" "build-tools;34.0.0" "ndk;26.1.10909125"
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null 2>&1 || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-34" "build-tools;34.0.0" "ndk;26.1.10909125" >/dev/null
 
       - name: Checkout FWGS HLSDK Portable
         uses: actions/checkout@v4
@@ -37,6 +37,7 @@ jobs:
           repository: FWGS/hlsdk-portable
           ref: mobile_hacks
           path: hlsdk
+          submodules: recursive
 
       - name: Configure mod output directory
         working-directory: hlsdk
