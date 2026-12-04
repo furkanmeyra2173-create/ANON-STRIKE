@@ -1,0 +1,42 @@
+name: Inspect ANON STRIKE team model archives
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download uploaded team archives from main
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/team-models
+          curl -fL 'https://raw.githubusercontent.com/furkanmeyra2173-create/ANON-STRIKE/main/ter%C3%B6rist.zip' -o /tmp/team-models/terrorist.zip
+          curl -fL 'https://raw.githubusercontent.com/furkanmeyra2173-create/ANON-STRIKE/main/anti%20terorist.zip' -o /tmp/team-models/anti-terrorist.zip
+          sha256sum /tmp/team-models/*.zip
+      - name: Inspect archive contents and model formats
+        run: |
+          set -euo pipefail
+          {
+            echo '# ANON STRIKE team model archive inspection'
+            for archive in /tmp/team-models/*.zip; do
+              echo
+              echo "## $(basename "$archive")"
+              echo '### Archive listing'
+              unzip -Z1 "$archive" | head -n 250
+              echo
+              echo '### Model file types'
+              unzip -Z1 "$archive" | grep -Ei '\.(mdl|glb|gltf|fbx|obj|smd|qc|png|tga|bmp|jpg|jpeg|vmt|vtf)$' || true
+            done
+          } | tee /tmp/team-models/REPORT.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload inspection report and original archives
+        uses: actions/upload-artifact@v4
+        with:
+          name: ANON-STRIKE-team-model-inspection
+          path: |
+            /tmp/team-models/REPORT.md
+            /tmp/team-models/*.zip
+          retention-days: 7
