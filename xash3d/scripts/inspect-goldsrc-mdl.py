@@ -50,7 +50,7 @@ def inspect(path):
     bodyparts = []
     for n in range(max(0, num_parts)):
         off = part_index + n * 76
-        bodyparts.append(read_name(data, off, 64))
+        bodyparts.append(f"{read_name(data, off, 64)} (models={i32(data, off + 64)})")
 
     for label, count, offset, stride in (
         ("sequence", num_seq, seq_index, 176),
