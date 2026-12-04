@@ -59,3 +59,74 @@ if "CHalfLifeTeamplay::GetPlayerSpawnSpot" not in s:
     if s.count(needle_s) != 1:
         raise SystemExit("Expected one SetDefaultPlayerTeam return block; refusing unsafe edit")
     source.write_text(s.replace(needle_s, spawn, 1))
+
+# ANON STRIKE mobile sprint:
+# - the sprint touch button sends +speed, which is mapped to GoldSrc IN_RUN
+# - pushing the analog stick fully forward activates the same state
+# - normal movement is capped at 320 and sprint at 400 units/sec
+input_cpp = Path("cl_dll/input.cpp")
+ic = input_cpp.read_text()
+needle_ic = "\tif( in_reload.state & 3 )\n\t{\n\t\tbits |= IN_RELOAD;\n\t}\n"
+addition_ic = needle_ic + """
+\t// ANON STRIKE: +speed is sprint, not the stock slow-walk modifier.
+\tif( in_speed.state & 3 )
+\t\tbits |= IN_RUN;
+"""
+if "ANON STRIKE: +speed is sprint" not in ic:
+    if ic.count(needle_ic) != 1:
+        raise SystemExit("Expected one reload button block in cl_dll/input.cpp; refusing unsafe edit")
+    input_cpp.write_text(ic.replace(needle_ic, addition_ic, 1))
+
+touch_input = Path("cl_dll/input_xash3d.cpp")
+ti = touch_input.read_text()
+auto_marker = "\t\tIN_ToggleButtons( ac_forwardmove / ac_movecount, ac_sidemove / ac_movecount );"
+auto_addition = auto_marker + """
+\t\t// ANON STRIKE: full-forward analog input automatically engages sprint.
+\t\t// Keep a physically held +speed button active when the stick is released.
+\t\tconst float forwardInput = ac_forwardmove / ac_movecount;
+\t\tstatic bool autoSprintFromStick = false;
+\t\tif( forwardInput >= 0.94f )
+\t\t{
+\t\t\tin_speed.state |= BUTTON_DOWN;
+\t\t\tautoSprintFromStick = true;
+\t\t}
+\t\telse if( autoSprintFromStick )
+\t\t{
+\t\t\tif( in_speed.down[0] || in_speed.down[1] )
+\t\t\t\tin_speed.state |= BUTTON_DOWN;
+\t\t\telse
+\t\t\t\tin_speed.state &= ~BUTTON_DOWN;
+\t\t\tautoSprintFromStick = false;
+\t\t}
+"""
+if "full-forward analog input automatically engages sprint" not in ti:
+    if ti.count(auto_marker) != 1:
+        raise SystemExit("Expected one touch movement aggregation block; refusing unsafe edit")
+    ti = ti.replace(auto_marker, auto_addition, 1)
+slow_walk = """\t\tif( ( in_speed.state & 1 ) && ( ac_sidemove || ac_forwardmove ) )
+\t\t{
+\t\t\tcmd->forwardmove *= cl_movespeedkey->value;
+\t\t\tcmd->sidemove *= cl_movespeedkey->value;
+\t\t}
+"""
+if slow_walk in ti:
+    ti = ti.replace(slow_walk, "", 1)
+elif "ANON STRIKE sprint is sent as IN_RUN" not in ti:
+    raise SystemExit("Expected stock speed scaling block in input_xash3d.cpp; refusing unsafe edit")
+if "ANON STRIKE sprint is sent as IN_RUN" not in ti:
+    ti = ti.replace("\t\t// ANON STRIKE: full-forward analog input automatically engages sprint.",
+                    "\t\t// ANON STRIKE sprint is sent as IN_RUN; do not apply stock slow-walk scaling.\n\t\t// ANON STRIKE: full-forward analog input automatically engages sprint.", 1)
+touch_input.write_text(ti)
+
+player = Path("dlls/player.cpp")
+pc = player.read_text()
+speed_marker = "\tUpdateClientData();\n\n\tCheckTimeBasedDamage();"
+speed_addition = """\t// ANON STRIKE: server-authoritative movement speed. Normal 320, sprint 400.
+\tif( g_pGameRules && g_pGameRules->IsMultiplayer() )
+\t\tpev->maxspeed = ( pev->button & IN_RUN ) ? 400.0f : 320.0f;
+
+""" + speed_marker
+if "ANON STRIKE: server-authoritative movement speed" not in pc:
+    if pc.count(speed_marker) != 1:
+        raise SystemExit("Expected one player PreThink client-data update marker; refusing unsafe edit")
+    player.write_text(pc.replace(speed_marker, speed_addition, 1))
