@@ -79,26 +79,26 @@ if "ANON STRIKE: +speed is sprint" not in ic:
 
 touch_input = Path("cl_dll/input_xash3d.cpp")
 ti = touch_input.read_text()
-auto_marker = "\t\tIN_ToggleButtons( ac_forwardmove / ac_movecount, ac_sidemove / ac_movecount );"
-auto_addition = auto_marker + """
-\t\t// ANON STRIKE: full-forward analog input automatically engages sprint.
-\t\t// Keep a physically held +speed button active when the stick is released.
-\t\tconst float forwardInput = ac_forwardmove / ac_movecount;
-\t\tstatic bool autoSprintFromStick = false;
-\t\tif( forwardInput >= 0.94f )
-\t\t{
+auto_marker = "\tdead_viewangles = viewangles; // keep them actual\n\tif( ac_movecount )"
+auto_addition = """\tdead_viewangles = viewangles; // keep them actual
+\t// ANON STRIKE: full-forward analog input automatically engages sprint.
+\t// Treat missing movement events as a released stick so sprint cannot stick on.
+\tconst float forwardInput = ac_movecount ? ac_forwardmove / ac_movecount : 0.0f;
+\tstatic bool autoSprintFromStick = false;
+\tif( forwardInput >= 0.94f )
+\t{
+\t\tin_speed.state |= BUTTON_DOWN;
+\t\tautoSprintFromStick = true;
+\t}
+\telse if( autoSprintFromStick )
+\t{
+\t\tif( in_speed.down[0] || in_speed.down[1] )
 \t\t\tin_speed.state |= BUTTON_DOWN;
-\t\t\tautoSprintFromStick = true;
-\t\t}
-\t\telse if( autoSprintFromStick )
-\t\t{
-\t\t\tif( in_speed.down[0] || in_speed.down[1] )
-\t\t\t\tin_speed.state |= BUTTON_DOWN;
-\t\t\telse
-\t\t\t\tin_speed.state &= ~BUTTON_DOWN;
-\t\t\tautoSprintFromStick = false;
-\t\t}
-"""
+\t\telse
+\t\t\tin_speed.state &= ~BUTTON_DOWN;
+\t\tautoSprintFromStick = false;
+\t}
+\tif( ac_movecount )"""
 if "full-forward analog input automatically engages sprint" not in ti:
     if ti.count(auto_marker) != 1:
         raise SystemExit("Expected one touch movement aggregation block; refusing unsafe edit")
