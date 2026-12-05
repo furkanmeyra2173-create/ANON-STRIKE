@@ -31,8 +31,7 @@ jobs:
           grep -q '^basedir "anonstrike"' xash3d/anonstrike/gameinfo.txt
           grep -q '^fallback_dir "anonstrike"' xash3d/anonstrike/gameinfo.txt
           grep -q '^gamedll "dlls/anonstrike_server"' xash3d/anonstrike/gameinfo.txt
-          grep -q '^clientdll "cl_dlls/anonstrike_client"' xash3d/anonstrike/gameinfo.txt
-          ! grep -Eiq 'hl\.dll|libhl_|valve/' xash3d/anonstrike/gameinfo.txt
+          ! grep -Eiq 'hl\.dll|libhl_|valve/|clientdll' xash3d/anonstrike/gameinfo.txt
           echo "Independent ANON STRIKE game identity validated."
 
       - name: Generate original 3D hangar lobby scene
@@ -126,7 +125,6 @@ jobs:
                   elif p.suffix.lower() == ".wav":
                       (root / "sound" / "weapons" / p.name).write_bytes(z.read(n))
           PY
-          # Include the already available GoldSrc player models for both teams.
           mkdir -p "$ROOT/models/player"
           cp -R xash3d/anonstrike/models/player/* "$ROOT/models/player/"
           cp xash3d/anonstrike/gameinfo.txt "$ROOT/"
@@ -137,6 +135,7 @@ jobs:
           cp xash3d/anonstrike/touch.cfg "$ROOT/"
           cp xash3d/anonstrike/README.md "$ROOT/"
           cp xash3d/anonstrike/INSTALL-ANDROID.txt "$ROOT/"
+          cp xash3d/scripts/install-anonstrike-libs.sh "$ROOT/"
           python3 xash3d/scripts/validate-goldsrc-map.py "$ROOT"/maps/css_india_go.bsp
           python3 xash3d/scripts/validate-lobby-bsp.py "$ROOT"/maps/lobby_hangar.bsp
           python3 xash3d/scripts/inspect-goldsrc-mdl.py "$ROOT/models" | tee "$ROOT/MDL-REPORT.txt"
@@ -148,19 +147,25 @@ jobs:
           test -s "$ROOT/maps/css_india_go.bsp"
           test -s "$ROOT/gameinfo.txt"
           cat > "$ROOT/BUILD-STATUS.txt" <<'EOF'
-          ASSET PACKAGE ONLY — NOT PLAYABLE YET
-          Custom ANON STRIKE Android ARM64 server/client DLLs are not implemented.
+          DEVELOPMENT PACKAGE — NOT PLAYABLE YET
+          Independent Android ARM64 server bridge is compiled and included.
+          Install the server module into Xash3D's private files/gamelibs/anonstrike/dlls directory
+          using INSTALL-ANON-STRIKE-LIBS.sh; external shared storage is not an executable path.
+          Client HUD and real gameplay callbacks are still incomplete.
           No Half-Life game DLLs or retail valve/ data are included.
-          Xash3D engine ABI compatibility is required for future custom modules.
           EOF
-          mkdir -p dist
+          mkdir -p dist/gamelibs/anonstrike/dlls
+          cp "$ROOT/dlls/libanonstrike_server_android_arm64.so" dist/gamelibs/anonstrike/dlls/
           cd dist
+          zip -qr ANON-STRIKE-android-gamelibs.zip gamelibs
           zip -qr ANON-STRIKE-independent-assets.zip anonstrike
 
-      - name: Upload asset package
+      - name: Upload Android packages
         uses: actions/upload-artifact@v4
         with:
-          name: ANON-STRIKE-independent-assets
-          path: dist/ANON-STRIKE-independent-assets.zip
+          name: ANON-STRIKE-android-packages
+          path: |
+            dist/ANON-STRIKE-independent-assets.zip
+            dist/ANON-STRIKE-android-gamelibs.zip
           if-no-files-found: error
           retention-days: 14
