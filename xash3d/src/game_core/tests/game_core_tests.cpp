@@ -65,6 +65,7 @@ int main() {
     assert(ui.page == LobbyPage::Home);
     assert(ui.backgroundSceneId == "military_hangar");
     assert(kLobbyNavigation.size() == 5 && kLobbyModes.size() == 3);
+    assert(activateLobbyPrimaryAction(ui) == LobbyUiAction::None);
     assert(!selectLobbyMode(ui, MatchMode::Competitive));
     assert(!selectLobbyMode(ui, MatchMode::TeamDeathmatch));
     assert(selectLobbyMode(ui, MatchMode::Practice));
