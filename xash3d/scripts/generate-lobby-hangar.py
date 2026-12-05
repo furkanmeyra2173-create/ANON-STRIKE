@@ -111,6 +111,10 @@ entities = [
     '{\n"classname" "light"\n"origin" "0 0 500"\n"light" "255 220 180 220"\n}\n',
     '{\n"classname" "light"\n"origin" "-420 300 480"\n"light" "120 160 210 180"\n}\n',
     '{\n"classname" "light"\n"origin" "420 -300 480"\n"light" "210 130 90 180"\n}\n',
+    # GoldSrc cycler entities are model-preview placeholders. The ANON STRIKE
+    # server module must implement/precache these entities before runtime rendering.
+    '{\n"classname" "cycler"\n"origin" "260 180 48"\n"angles" "0 180 0"\n"model" "models/player/terror/terror.mdl"\n"targetname" "lobby_terror_operator"\n}\n',
+    '{\n"classname" "cycler"\n"origin" "340 180 48"\n"angles" "0 180 0"\n"model" "models/player/gign/gign.mdl"\n"targetname" "lobby_ct_operator"\n}\n',
 ]
 (MAPS / "lobby_hangar.map").write_text("\n".join(entities), encoding="utf-8")
 print(f"Generated {MAPS / 'lobby_hangar.map'} ({len(brushes)} brushes)")
