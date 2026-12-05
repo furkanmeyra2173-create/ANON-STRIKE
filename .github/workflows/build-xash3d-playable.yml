@@ -46,10 +46,10 @@ jobs:
         run: |
           set -euo pipefail
           curl -L --fail --retry 3 -o /tmp/ericw-tools-alpha11.zip https://github.com/ericwa/ericw-tools/releases/download/2.0.0-alpha11/ericw-tools-2.0.0-alpha11-Linux.zip
-          mkdir -p /tmp/ericw-tools
-          unzip -q /tmp/ericw-tools.zip -d /tmp/ericw-tools
-          QBSP="$(find /tmp/ericw-tools -type f -name qbsp | head -n 1)"
-          LIGHT="$(find /tmp/ericw-tools -type f -name light | head -n 1)"
+          mkdir -p /tmp/ericw-tools-alpha11
+          unzip -q /tmp/ericw-tools-alpha11.zip -d /tmp/ericw-tools-alpha11
+          QBSP="$(find /tmp/ericw-tools-alpha11 -type f -name qbsp | head -n 1)"
+          LIGHT="$(find /tmp/ericw-tools-alpha11 -type f -name light | head -n 1)"
           test -n "$QBSP"
           test -n "$LIGHT"
           chmod +x "$QBSP" "$LIGHT"
