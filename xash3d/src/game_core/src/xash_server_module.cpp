@@ -19,9 +19,11 @@ enum CallbackSlot : std::size_t {
     PlayerMoveInit = 35,
     PlayerMoveTextureType = 36,
     RegisterEncoders = 41,
+    AddToFullPack = 39,
     GetWeaponData = 42,
     ConnectionlessPacket = 45,
     GetHullBounds = 46,
+    InconsistentFile = 48,
     AllowLagCompensation = 49
 };
 
@@ -35,9 +37,11 @@ void engineError(const char*) noexcept {}
 void playerMoveInit(void*) noexcept {}
 char playerMoveTextureType(char*) noexcept { return 'C'; }
 void registerEncoders() noexcept {}
+int addToFullPack(void*, int, void*, void*, int, int, unsigned char*) noexcept { return 0; }
 int getWeaponData(void*, void*) noexcept { return 0; }
 int connectionlessPacket(const void*, const char*, char*, int*) noexcept { return 0; }
 int getHullBounds(int, float*, float*) noexcept { return 0; }
+int inconsistentFile(const void*, const char*, char*) noexcept { return 0; }
 int allowLagCompensation() noexcept { return 0; }
 
 template <typename Function>
@@ -82,9 +86,11 @@ int GetEntityAPI2(void* outputTable, int* interfaceVersion) noexcept {
     callbacks[PlayerMoveInit] = callback(&playerMoveInit);
     callbacks[PlayerMoveTextureType] = callback(&playerMoveTextureType);
     callbacks[RegisterEncoders] = callback(&registerEncoders);
+    callbacks[AddToFullPack] = callback(&addToFullPack);
     callbacks[GetWeaponData] = callback(&getWeaponData);
     callbacks[ConnectionlessPacket] = callback(&connectionlessPacket);
     callbacks[GetHullBounds] = callback(&getHullBounds);
+    callbacks[InconsistentFile] = callback(&inconsistentFile);
     callbacks[AllowLagCompensation] = callback(&allowLagCompensation);
 
     std::memcpy(outputTable, callbacks, sizeof(callbacks));
