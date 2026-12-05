@@ -105,7 +105,7 @@ for x in (-360,-120,120,360):
     brushes.append(box(x-34,-24,536,x+34,24,548,"AS_ACCENT"))
 
 entities = [
-    '{\n"classname" "worldspawn"\n"wad" "gfx.wad"\n"message" "ANON STRIKE - HANGAR LOBBY"\n"_sunlight" "55"\n"_sunlight_color" "0.72 0.78 0.88"\n' + "\n".join(brushes) + "}\n",
+    '{\n"classname" "worldspawn"\n"wad" "gfx.wad"\n"message" "ANON STRIKE - HANGAR LOBBY"\n"_sunlight" "55"\n"_sunlight_color" "0.72 0.78 0.88"\n' + "\n".join(brushes) + "\n}\n",
     '{\n"classname" "info_player_start"\n"origin" "0 -250 32"\n"angle" "90"\n}\n',
     '{\n"classname" "light"\n"origin" "0 0 500"\n"light" "255 220 180 220"\n}\n',
     '{\n"classname" "light"\n"origin" "-420 300 480"\n"light" "120 160 210 180"\n}\n',
