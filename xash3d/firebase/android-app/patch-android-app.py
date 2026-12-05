@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 from pathlib import Path
 import re
-import sys
 
 workspace = Path.cwd()
 engine = workspace / "xash-engine"
@@ -29,33 +28,33 @@ if 'com.google.firebase:firebase-auth' not in gradle_text:
         1
     )
 gradle_text, app_id_count = re.subn(
-    r'applicationId\\s*=\\s*"[^"]+"',
+    r'applicationId\s*=\s*"[^"]+"',
     'applicationId = "com.anonstrike.mobile"',
     gradle_text,
     count=1
 )
 if app_id_count != 1:
     raise SystemExit("Could not set ANON STRIKE Android applicationId")
-gradle_text = gradle_text.replace('\\n\\t\\t\\tapplicationIdSuffix = ".test"', '')
+gradle_text = gradle_text.replace('\n\t\t\tapplicationIdSuffix = ".test"', '')
 gradle.write_text(gradle_text)
 
 xml = manifest.read_text()
 launcher_pattern = (
-    r'<activity\\s+android:name="\\.MainActivity"\\s+android:exported="true">'
-    r'\\s*<intent-filter>\\s*'
-    r'<action android:name="android.intent.action.MAIN"\\s*/>\\s*'
-    r'<category android:name="android.intent.category.LAUNCHER"\\s*/>\\s*'
-    r'</intent-filter>\\s*</activity>'
+    r'<activity\s+android:name="\.MainActivity"\s+android:exported="true">'
+    r'\s*<intent-filter>\s*'
+    r'<action android:name="android.intent.action.MAIN"\s*/>\s*'
+    r'<category android:name="android.intent.category.LAUNCHER"\s*/>\s*'
+    r'</intent-filter>\s*</activity>'
 )
 xml, replaced = re.subn(
     launcher_pattern,
-    '<activity android:name=".MainActivity" android:exported="true" />\\n'
-    '\\t\\t<activity android:name=".LoginActivity" android:exported="true">\\n'
-    '\\t\\t\\t<intent-filter>\\n'
-    '\\t\\t\\t\\t<action android:name="android.intent.action.MAIN" />\\n'
-    '\\t\\t\\t\\t<category android:name="android.intent.category.LAUNCHER" />\\n'
-    '\\t\\t\\t</intent-filter>\\n'
-    '\\t\\t</activity>',
+    '<activity android:name=".MainActivity" android:exported="true" />\n'
+    '\t\t<activity android:name=".LoginActivity" android:exported="true">\n'
+    '\t\t\t<intent-filter>\n'
+    '\t\t\t\t<action android:name="android.intent.action.MAIN" />\n'
+    '\t\t\t\t<category android:name="android.intent.category.LAUNCHER" />\n'
+    '\t\t\t</intent-filter>\n'
+    '\t\t</activity>',
     xml,
     count=1
 )
@@ -67,7 +66,7 @@ if strings.exists():
     strings_text = strings.read_text()
     strings_text = re.sub(
         r'(<string name="app_name"[^>]*>).*?(</string>)',
-        r'\\1ANON STRIKE\\2',
+        r'\1ANON STRIKE\2',
         strings_text,
         count=1
     )
