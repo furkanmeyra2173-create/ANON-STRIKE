@@ -27,7 +27,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: FWGS/xash3d-fwgs
-          ref: 364b08f
+          ref: 364b08f1f654587df9f17bbc371607242894e2de
           path: engine
           submodules: recursive
 
