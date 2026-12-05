@@ -61,8 +61,6 @@ jobs:
         run: |
           set -euo pipefail
           cd dist/anonstrike
-          echo "---- Generated MAP around reported parser line ----"
-          nl -ba maps/lobby_hangar.map | sed -n '350,365p'
           "$QBSP" -hlbsp -wadpath . maps/lobby_hangar.map
           "$LIGHT" -extra4 maps/lobby_hangar.bsp
           python3 ../../xash3d/scripts/validate-lobby-bsp.py maps/lobby_hangar.bsp
