@@ -1,0 +1,52 @@
+name: Inspect ANON STRIKE Xash3D assets
+
+on:
+  push:
+    branches:
+      - xash3d-port
+    paths:
+      - ".github/workflows/inspect-xash3d-assets.yml"
+      - "map1.zip"
+      - "ak-47-dark-lord.zip"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Inspect uploaded archives
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p inspection
+          {
+            echo "ANON STRIKE — Xash3D asset inspection"
+            echo "Generated: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+            echo
+            for archive in map1.zip ak-47-dark-lord.zip; do
+              if [ -f "$archive" ]; then
+                echo "===== $archive ====="
+                stat -c 'Size: %s bytes' "$archive"
+                file "$archive"
+                echo "--- ZIP contents ---"
+                unzip -l "$archive"
+                echo
+              else
+                echo "===== $archive: NOT FOUND ====="
+              fi
+            done
+          } > inspection/archive-report.txt
+          echo "--- Report preview ---"
+          cat inspection/archive-report.txt
+      - name: Upload inspection report
+        uses: actions/upload-artifact@v4
+        with:
+          name: anon-strike-xash3d-inspection
+          path: inspection/archive-report.txt
+          if-no-files-found: error
+          retention-days: 7

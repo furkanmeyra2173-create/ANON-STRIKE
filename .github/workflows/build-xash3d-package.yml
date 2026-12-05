@@ -1,0 +1,74 @@
+name: Build Xash3D asset package
+
+on:
+  push:
+    branches: [xash3d-port]
+    paths:
+      - ".github/workflows/build-xash3d-package.yml"
+      - "map1.zip"
+      - "ak-47-dark-lord.zip"
+      - "xash3d/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Assemble isolated ANON STRIKE game assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          ROOT="xash3d/anonstrike"
+          mkdir -p "$ROOT/maps" "$ROOT/gfx/env" "$ROOT/models" "$ROOT/sound/weapons"
+          unzip -oq map1.zip -d /tmp/map-assets
+          unzip -oq ak-47-dark-lord.zip -d /tmp/weapon-assets
+          cp /tmp/map-assets/maps/css_india_go.bsp "$ROOT/maps/"
+          cp /tmp/map-assets/gfx/env/*.tga "$ROOT/gfx/env/"
+          cp /tmp/weapon-assets/models/*.mdl "$ROOT/models/"
+          cp /tmp/weapon-assets/sound/weapons/*.wav "$ROOT/sound/weapons/"
+          python3 - <<'PY'
+          from pathlib import Path
+          import struct
+          root = Path("xash3d/anonstrike")
+          bsp = root / "maps/css_india_go.bsp"
+          data = bsp.read_bytes()
+          if len(data) < 4:
+              raise SystemExit("BSP file is truncated")
+          bsp_version = struct.unpack("<i", data[:4])[0]
+          print(f"BSP: {bsp} | bytes={len(data)} | version={bsp_version}")
+          if bsp_version not in (29, 30):
+              raise SystemExit(f"Unexpected GoldSrc BSP version: {bsp_version}")
+          for mdl in sorted((root / "models").glob("*.mdl")):
+              header = mdl.read_bytes()[:8]
+              if len(header) < 8 or header[:4] != b"IDST":
+                  raise SystemExit(f"Invalid GoldSrc MDL header: {mdl}")
+              version = struct.unpack("<i", header[4:8])[0]
+              print(f"MDL: {mdl.name} | bytes={mdl.stat().st_size} | version={version}")
+              if version not in (10,):
+                  raise SystemExit(f"Unexpected GoldSrc MDL version {version}: {mdl}")
+          print("TGA textures:", len(list((root / "gfx/env").glob("*.tga"))))
+          print("WAV sounds:", len(list((root / "sound/weapons").glob("*.wav"))))
+          PY
+          python3 xash3d/scripts/inspect-goldsrc-mdl.py "$ROOT/models"
+          cat > "$ROOT/ASSET-MANIFEST.txt" <<'EOF'
+          ANON STRIKE Xash3D asset package
+          Map: maps/css_india_go.bsp
+          Sky/environment: gfx/env/css_dust*.tga
+          AK-47: models/p_ak47.mdl, models/v_ak47.mdl, models/w_ak47.mdl
+          Weapon audio: sound/weapons/*.wav
+          Stage: asset package only; not a playable mod yet.
+          EOF
+          mkdir -p dist
+          cd xash3d
+          zip -qr ../dist/ANON-STRIKE-Xash3D-assets.zip anonstrike
+      - name: Upload Xash3D asset package
+        uses: actions/upload-artifact@v4
+        with:
+          name: ANON-STRIKE-Xash3D-assets
+          path: dist/ANON-STRIKE-Xash3D-assets.zip
+          if-no-files-found: error
+          retention-days: 14

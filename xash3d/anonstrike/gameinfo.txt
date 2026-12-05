@@ -1,0 +1,16 @@
+// ANON STRIKE — independent Xash3D game definition
+// Xash3D is the engine. ANON STRIKE supplies its own server module.
+title "ANON STRIKE"
+type "Multiplayer"
+version 0.27
+basedir "anonstrike"
+fallback_dir "anonstrike"
+startmap "lobby_hangar"
+mp_entity "info_player_deathmatch"
+sp_entity "info_player_start"
+gamedll "dlls/anonstrike_server"
+gamedll_linux "dlls/anonstrike_server"
+dllpath "cl_dlls"
+nomodels 0
+noskills 1
+max_edicts 2048

@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101014">
+  <title>ANON STRIKE | Hesap</title>
+  <style>
+    *{box-sizing:border-box}body{margin:0;min-height:100vh;background:#101014;color:#f5f5f7;font:16px system-ui,sans-serif;display:grid;place-items:center;padding:20px}
+    main{width:min(100%,420px);background:#1b1b22;border:1px solid #34343d;border-radius:18px;padding:24px;box-shadow:0 18px 60px #0008}
+    h1{margin:0 0 6px;font-size:26px;letter-spacing:1px}p{color:#aaaab5;margin:0 0 22px}
+    label{display:block;font-size:13px;color:#c7c7d0;margin:14px 0 6px}
+    input{width:100%;padding:13px;border-radius:10px;border:1px solid #42424d;background:#111116;color:white;font:inherit;outline:none}
+    input:focus{border-color:#e34252}
+    button{width:100%;padding:13px;border:0;border-radius:10px;background:#d93449;color:white;font-weight:700;font-size:15px;margin-top:12px}
+    button.secondary{background:#303039;color:#eee}button:disabled{opacity:.55}
+    #status{min-height:44px;margin-top:16px;padding:10px;border-radius:9px;background:#121218;color:#ddd;font-size:13px;white-space:pre-wrap}
+    #account{display:none;margin-top:18px;padding:14px;background:#121218;border-radius:10px;overflow-wrap:anywhere}
+    .hint{font-size:12px;color:#888895;margin-top:16px}
+  </style>
+</head>
+<body>
+<main>
+  <h1>ANON STRIKE</h1>
+  <p>Oyuncu hesabı · Firebase Authentication</p>
+  <section id="form">
+    <label for="email">E-posta</label>
+    <input id="email" type="email" autocomplete="email" placeholder="ornek@mail.com">
+    <label for="password">Şifre (en az 6 karakter)</label>
+    <input id="password" type="password" autocomplete="current-password" placeholder="••••••••">
+    <button id="register">Hesap oluştur</button>
+    <button id="login" class="secondary">Giriş yap</button>
+    <button id="reset" class="secondary">Şifremi sıfırla</button>
+  </section>
+  <section id="account">
+    <strong>Oturum açık</strong>
+    <div id="user"></div>
+    <button id="logout" class="secondary">Çıkış yap</button>
+  </section>
+  <div id="status" role="status">Firebase yapılandırması bekleniyor.</div>
+  <div class="hint">Bu, Firebase bağlantısını sınamak için tarayıcı prototipidir. Henüz Xash3D oyun ekranına gömülü değildir.</div>
+</main>
+<script type="module" src="./auth.js"></script>
+</body>
+</html>

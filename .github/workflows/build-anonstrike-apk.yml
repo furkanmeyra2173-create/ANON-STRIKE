@@ -1,0 +1,132 @@
+name: Build ANON STRIKE standalone Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [xash3d-port]
+    paths:
+      - "xash3d/src/game_core/**"
+      - "xash3d/anonstrike/**"
+      - ".github/workflows/build-anonstrike-apk.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build Xash3D-based ANON STRIKE APK (ARM64)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout ANON STRIKE
+        uses: actions/checkout@v4
+        with:
+          ref: xash3d-port
+          path: anonstrike
+
+      - name: Checkout Xash3D FWGS engine
+        uses: actions/checkout@v4
+        with:
+          repository: FWGS/xash3d-fwgs
+          ref: 364b08f1f654587df9f17bbc371607242894e2de
+          path: engine
+          submodules: recursive
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK and NDK
+        shell: bash
+        run: |
+          set -euo pipefail
+          set +o pipefail
+          yes | sdkmanager --licenses >/dev/null
+          SDKMANAGER_STATUS=${PIPESTATUS[1]}
+          set -o pipefail
+          test "$SDKMANAGER_STATUS" -eq 0
+          sdkmanager --install "platforms;android-35" "build-tools;35.0.0" "ndk;29.0.14206865"
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/29.0.14206865" >> "$GITHUB_ENV"
+
+      - name: Build ANON STRIKE Android ARM64 server library
+        shell: bash
+        working-directory: anonstrike
+        run: |
+          set -euo pipefail
+          cmake -S xash3d/src/game_core -B /tmp/anonstrike-android-build \
+            -DCMAKE_TOOLCHAIN_FILE="$ANDROID_NDK_HOME/build/cmake/android.toolchain.cmake" \
+            -DANDROID_ABI=arm64-v8a \
+            -DANDROID_PLATFORM=android-23 \
+            -DANON_BUILD_TESTS=OFF \
+            -DCMAKE_BUILD_TYPE=Release
+          cmake --build /tmp/anonstrike-android-build --target anonstrike_server --parallel 2
+          test -s /tmp/anonstrike-android-build/libanonstrike_server_android_arm64.so
+          python3 xash3d/scripts/validate-server-module.py /tmp/anonstrike-android-build/libanonstrike_server_android_arm64.so
+
+      - name: Embed game library and brand the Android app
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p engine/android/app/src/main/jniLibs/arm64-v8a
+          cp /tmp/anonstrike-android-build/libanonstrike_server_android_arm64.so \
+            engine/android/app/src/main/jniLibs/arm64-v8a/
+          sed -i 's/applicationId = "su.xash.engine"/applicationId = "com.anonstrike.mobile"/' \
+            engine/android/app/build.gradle.kts
+          sed -i 's/var defaultGameDir = "valve"/var defaultGameDir = "anonstrike"/' \
+            engine/android/app/src/main/java/su/xash/engine/model/Game.kt
+          python3 - <<'PY'
+          from pathlib import Path
+          debug_strings = Path("engine/android/app/src/debug/res/values/strings.xml")
+          main_strings = Path("engine/android/app/src/main/res/values/strings.xml")
+          debug_strings.write_text(debug_strings.read_text().replace("Xash3D FWGS (Test)", "ANON STRIKE"))
+          main_strings.write_text(main_strings.read_text().replace("Xash3D FWGS", "ANON STRIKE"))
+          PY
+          test -s engine/android/app/src/main/jniLibs/arm64-v8a/libanonstrike_server_android_arm64.so
+
+      - name: Build standalone APK
+        shell: bash
+        working-directory: engine/android
+        run: |
+          set -euo pipefail
+          chmod +x ./gradlew
+          ./gradlew --no-daemon :app:assembleDebug
+
+      - name: Verify APK contains the ANON STRIKE ARM64 library
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="engine/android/app/build/outputs/apk/debug/app-debug.apk"
+          test -s "$APK"
+          unzip -l "$APK" | grep -F "lib/arm64-v8a/libanonstrike_server_android_arm64.so"
+          mkdir -p dist
+          cp "$APK" dist/ANON-STRIKE-Android-ARM64.apk
+          cat > dist/INSTALL.txt <<'EOF'
+          ANON STRIKE Android ARM64 test APK
+          
+          This APK is a separate Xash3D FWGS-based test app. It includes the ANON STRIKE
+          Android ARM64 server library inside the APK, so no manual copy into private
+          app storage and no root/LADB access should be needed.
+          
+          Keep your existing Xash3D app installed. Install this APK alongside it.
+          Keep the game data folder at /storage/emulated/0/xash/anonstrike.
+          Open ANON STRIKE and select /storage/emulated/0/xash as the game data folder
+          if the app asks. Then launch the ANON STRIKE game entry.
+          
+          DEVELOPMENT BUILD: the server module is an ABI bridge, not yet a complete
+          playable FPS implementation. The APK build only solves packaging/loading.
+          Xash3D FWGS source: https://github.com/FWGS/xash3d-fwgs/tree/364b08f
+          EOF
+
+      - name: Upload ANON STRIKE APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: ANON-STRIKE-Android-ARM64-APK
+          path: |
+            dist/ANON-STRIKE-Android-ARM64.apk
+            dist/INSTALL.txt
+          if-no-files-found: error
+          retention-days: 14

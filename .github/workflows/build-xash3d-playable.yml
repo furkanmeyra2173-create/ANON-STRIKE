@@ -1,0 +1,171 @@
+name: Build ANON STRIKE independent Xash3D asset package
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [xash3d-port]
+    paths:
+      - "map1.zip"
+      - "ak-47-dark-lord.zip"
+      - "xash3d/anonstrike/**"
+      - "xash3d/scripts/**"
+      - ".github/workflows/build-xash3d-playable.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  assets:
+    name: Validate and package independent game assets
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout ANON STRIKE
+        uses: actions/checkout@v4
+        with:
+          ref: xash3d-port
+
+      - name: Validate game identity (no Half-Life modules)
+        shell: bash
+        run: |
+          set -euo pipefail
+          grep -q '^basedir "anonstrike"' xash3d/anonstrike/gameinfo.txt
+          grep -q '^fallback_dir "anonstrike"' xash3d/anonstrike/gameinfo.txt
+          grep -q '^gamedll "dlls/anonstrike_server"' xash3d/anonstrike/gameinfo.txt
+          ! grep -Eiq 'hl\.dll|libhl_|valve/|clientdll' xash3d/anonstrike/gameinfo.txt
+          echo "Independent ANON STRIKE game identity validated."
+
+      - name: Generate original 3D hangar lobby scene
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 xash3d/scripts/generate-lobby-hangar.py
+          python3 xash3d/scripts/validate-gfx-wad.py dist/anonstrike/gfx.wad
+
+      - name: Install GoldSrc BSP compiler
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -L --fail --retry 3 -o /tmp/ericw-tools-alpha11.zip https://github.com/ericwa/ericw-tools/releases/download/2.0.0-alpha11/ericw-tools-2.0.0-alpha11-Linux.zip
+          mkdir -p /tmp/ericw-tools-alpha11
+          unzip -q /tmp/ericw-tools-alpha11.zip -d /tmp/ericw-tools-alpha11
+          QBSP="$(find /tmp/ericw-tools-alpha11 -type f -name qbsp | head -n 1)"
+          LIGHT="$(find /tmp/ericw-tools-alpha11 -type f -name light | head -n 1)"
+          test -n "$QBSP"
+          test -n "$LIGHT"
+          chmod +x "$QBSP" "$LIGHT"
+          echo "QBSP=$QBSP" >> "$GITHUB_ENV"
+          echo "LIGHT=$LIGHT" >> "$GITHUB_ENV"
+
+      - name: Compile hangar to GoldSrc BSP30
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd dist/anonstrike
+          "$QBSP" -hlbsp -wadpath . maps/lobby_hangar.map
+          "$LIGHT" -extra4 maps/lobby_hangar.bsp
+          python3 ../../xash3d/scripts/validate-lobby-bsp.py maps/lobby_hangar.bsp
+
+      - name: Install Android NDK
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDK_ROOT="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          SDKMANAGER="$SDK_ROOT/cmdline-tools/16.0/bin/sdkmanager"
+          if [ ! -x "$SDKMANAGER" ]; then
+            SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" -type f -name sdkmanager | head -n 1)"
+          fi
+          test -x "$SDKMANAGER"
+          set +o pipefail
+          yes | "$SDKMANAGER" --licenses >/dev/null
+          SDKMANAGER_STATUS=${PIPESTATUS[1]}
+          set -o pipefail
+          test "$SDKMANAGER_STATUS" -eq 0
+          "$SDKMANAGER" --install "ndk;27.2.12479018"
+
+      - name: Build independent ANON STRIKE ARM64 server module
+        shell: bash
+        run: |
+          set -euo pipefail
+          export ANDROID_HOME="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/27.2.12479018"
+          cmake -S xash3d/src/game_core -B /tmp/anonstrike-android-build \
+            -DCMAKE_TOOLCHAIN_FILE="$ANDROID_NDK_HOME/build/cmake/android.toolchain.cmake" \
+            -DANDROID_ABI=arm64-v8a \
+            -DANDROID_PLATFORM=android-23 \
+            -DANON_BUILD_TESTS=OFF \
+            -DCMAKE_BUILD_TYPE=Release
+          cmake --build /tmp/anonstrike-android-build --target anonstrike_server --parallel 2
+          mkdir -p dist/anonstrike/dlls
+          cp /tmp/anonstrike-android-build/libanonstrike_server_android_arm64.so dist/anonstrike/dlls/
+          python3 xash3d/scripts/validate-server-module.py dist/anonstrike/dlls/libanonstrike_server_android_arm64.so
+
+      - name: Assemble source assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          ROOT="dist/anonstrike"
+          mkdir -p "$ROOT/maps" "$ROOT/gfx/env" "$ROOT/models" "$ROOT/sound/weapons"
+          python3 - <<'PY'
+          from pathlib import Path
+          import zipfile
+          root = Path("dist/anonstrike")
+          with zipfile.ZipFile("map1.zip") as z:
+              for n in z.namelist():
+                  p = Path(n.replace("\\\\", "/"))
+                  if p.name.lower().endswith(".bsp"):
+                      (root / "maps" / p.name).write_bytes(z.read(n))
+                  elif p.suffix.lower() == ".tga" and "gfx/env/" in n.replace("\\\\", "/"):
+                      (root / "gfx/env" / p.name).write_bytes(z.read(n))
+          with zipfile.ZipFile("ak-47-dark-lord.zip") as z:
+              for n in z.namelist():
+                  p = Path(n.replace("\\\\", "/"))
+                  lower = n.replace("\\\\", "/").lower()
+                  if p.suffix.lower() == ".mdl" and "/models/" in "/" + lower:
+                      (root / "models" / p.name).write_bytes(z.read(n))
+                  elif p.suffix.lower() == ".wav":
+                      (root / "sound" / "weapons" / p.name).write_bytes(z.read(n))
+          PY
+          mkdir -p "$ROOT/models/player"
+          cp -R xash3d/anonstrike/models/player/* "$ROOT/models/player/"
+          cp xash3d/anonstrike/gameinfo.txt "$ROOT/"
+          cp xash3d/anonstrike/delta.lst "$ROOT/"
+          cp xash3d/anonstrike/game.cfg "$ROOT/"
+          cp xash3d/anonstrike/config.cfg "$ROOT/"
+          cp xash3d/anonstrike/server.cfg "$ROOT/"
+          cp xash3d/anonstrike/touch.cfg "$ROOT/"
+          cp xash3d/anonstrike/README.md "$ROOT/"
+          cp xash3d/anonstrike/INSTALL-ANDROID.txt "$ROOT/"
+          cp xash3d/scripts/install-anonstrike-libs.sh "$ROOT/"
+          python3 xash3d/scripts/validate-goldsrc-map.py "$ROOT"/maps/css_india_go.bsp
+          python3 xash3d/scripts/validate-lobby-bsp.py "$ROOT"/maps/lobby_hangar.bsp
+          python3 xash3d/scripts/inspect-goldsrc-mdl.py "$ROOT/models" | tee "$ROOT/MDL-REPORT.txt"
+          test -s "$ROOT/models/player/terror/terror.mdl"
+          test -s "$ROOT/models/player/gign/gign.mdl"
+          test -s "$ROOT/models/player/gsg9/gsg9.mdl"
+          test -s "$ROOT/models/player/sas/sas.mdl"
+          test -s "$ROOT/models/player/urban/urban.mdl"
+          test -s "$ROOT/maps/css_india_go.bsp"
+          test -s "$ROOT/gameinfo.txt"
+          cat > "$ROOT/BUILD-STATUS.txt" <<'EOF'
+          DEVELOPMENT PACKAGE — NOT PLAYABLE YET
+          Independent Android ARM64 server bridge is compiled and included.
+          Install the server module into Xash3D's private files/gamelibs/anonstrike/dlls directory
+          using INSTALL-ANON-STRIKE-LIBS.sh; external shared storage is not an executable path.
+          Client HUD and real gameplay callbacks are still incomplete.
+          No Half-Life game DLLs or retail valve/ data are included.
+          EOF
+          mkdir -p dist/gamelibs/anonstrike/dlls
+          cp "$ROOT/dlls/libanonstrike_server_android_arm64.so" dist/gamelibs/anonstrike/dlls/
+          cd dist
+          zip -qr ANON-STRIKE-android-gamelibs.zip gamelibs
+          zip -qr ANON-STRIKE-independent-assets.zip anonstrike
+
+      - name: Upload Android packages
+        uses: actions/upload-artifact@v4
+        with:
+          name: ANON-STRIKE-android-packages
+          path: |
+            dist/ANON-STRIKE-independent-assets.zip
+            dist/ANON-STRIKE-android-gamelibs.zip
+          if-no-files-found: error
+          retention-days: 14
