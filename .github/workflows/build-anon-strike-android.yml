@@ -27,8 +27,7 @@ jobs:
           repository: FWGS/xash3d-fwgs
           ref: 364b08f1f654587df9f17bbc371607242894e2de
           submodules: recursive
-          path: .
-          clean: false
+          path: xash-engine
 
       - name: Apply ANON STRIKE Android and Firebase login integration
         run: |
@@ -43,6 +42,7 @@ jobs:
           GH_CPU_OS: android
         run: |
           set -euo pipefail
+          cd xash-engine
           bash scripts/gha/deps_android.sh
 
       - name: Build Xash3D 0.21 ANON STRIKE APK
@@ -53,12 +53,13 @@ jobs:
           GH_CPU_OS: android
         run: |
           set -euo pipefail
+          cd xash-engine
           bash scripts/gha/build_android.sh
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: ANON-STRIKE-Android-Firebase-APK
-          path: artifacts/xash3d-fwgs-android.apk
+          path: xash-engine/artifacts/xash3d-fwgs-android.apk
           if-no-files-found: error
           retention-days: 14
