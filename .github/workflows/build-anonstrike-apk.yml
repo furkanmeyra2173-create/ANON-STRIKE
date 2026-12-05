@@ -44,7 +44,11 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          set +o pipefail
           yes | sdkmanager --licenses >/dev/null
+          SDKMANAGER_STATUS=${PIPESTATUS[1]}
+          set -o pipefail
+          test "$SDKMANAGER_STATUS" -eq 0
           sdkmanager --install "platforms;android-35" "build-tools;35.0.0" "ndk;29.0.14206865"
           echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/29.0.14206865" >> "$GITHUB_ENV"
 
@@ -74,10 +78,13 @@ jobs:
             engine/android/app/build.gradle.kts
           sed -i 's/var defaultGameDir = "valve"/var defaultGameDir = "anonstrike"/' \
             engine/android/app/src/main/java/su/xash/engine/model/Game.kt
-          sed -i 's/Xash3D FWGS (Test)/ANON STRIKE/' \
-            engine/android/app/src/debug/res/values/strings.xml
-          sed -i 's/Xash3D FWGS/ANON STRIKE/' \
-            engine/android/app/src/main/res/values/strings.xml
+          python3 - <<'PY'
+          from pathlib import Path
+          debug_strings = Path("engine/android/app/src/debug/res/values/strings.xml")
+          main_strings = Path("engine/android/app/src/main/res/values/strings.xml")
+          debug_strings.write_text(debug_strings.read_text().replace("Xash3D FWGS (Test)", "ANON STRIKE"))
+          main_strings.write_text(main_strings.read_text().replace("Xash3D FWGS", "ANON STRIKE"))
+          PY
           test -s engine/android/app/src/main/jniLibs/arm64-v8a/libanonstrike_server_android_arm64.so
 
       - name: Build standalone APK
