@@ -8,6 +8,7 @@ on:
       - "map1.zip"
       - "ak-47-dark-lord.zip"
       - "xash3d/anonstrike/**"
+      - "xash3d/scripts/**"
       - ".github/workflows/build-xash3d-playable.yml"
 
 permissions:
@@ -48,9 +49,12 @@ jobs:
           mkdir -p /tmp/ericw-tools
           unzip -q /tmp/ericw-tools.zip -d /tmp/ericw-tools
           QBSP="$(find /tmp/ericw-tools -type f -name qbsp | head -n 1)"
+          LIGHT="$(find /tmp/ericw-tools -type f -name light | head -n 1)"
           test -n "$QBSP"
-          chmod +x "$QBSP"
+          test -n "$LIGHT"
+          chmod +x "$QBSP" "$LIGHT"
           echo "QBSP=$QBSP" >> "$GITHUB_ENV"
+          echo "LIGHT=$LIGHT" >> "$GITHUB_ENV"
 
       - name: Compile hangar to GoldSrc BSP30
         shell: bash
@@ -58,6 +62,7 @@ jobs:
           set -euo pipefail
           cd dist/anonstrike
           "$QBSP" -hlbsp -wadpath . maps/lobby_hangar.map
+          "$LIGHT" -extra4 maps/lobby_hangar.bsp
           python3 ../../xash3d/scripts/validate-lobby-bsp.py maps/lobby_hangar.bsp
 
       - name: Assemble source assets
@@ -86,8 +91,6 @@ jobs:
                   elif p.suffix.lower() == ".wav":
                       (root / "sound" / "weapons" / p.name).write_bytes(z.read(n))
           PY
-          cp dist/anonstrike/maps/lobby_hangar.bsp "$ROOT/maps/"
-          cp dist/anonstrike/gfx.wad "$ROOT/"
           cp xash3d/anonstrike/gameinfo.txt "$ROOT/"
           cp xash3d/anonstrike/delta.lst "$ROOT/"
           cp xash3d/anonstrike/game.cfg "$ROOT/"
