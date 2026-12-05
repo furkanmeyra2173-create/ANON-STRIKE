@@ -34,6 +34,32 @@ jobs:
           ! grep -Eiq 'hl\.dll|libhl_|valve/' xash3d/anonstrike/gameinfo.txt
           echo "Independent ANON STRIKE game identity validated."
 
+      - name: Generate original 3D hangar lobby scene
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 xash3d/scripts/generate-lobby-hangar.py
+
+      - name: Install GoldSrc BSP compiler
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -L --fail --retry 3 -o /tmp/ericw-tools.zip https://github.com/ericwa/ericw-tools/releases/download/v0.18.1/ericw-tools-v0.18.1-Linux.zip
+          mkdir -p /tmp/ericw-tools
+          unzip -q /tmp/ericw-tools.zip -d /tmp/ericw-tools
+          QBSP="$(find /tmp/ericw-tools -type f -name qbsp | head -n 1)"
+          test -n "$QBSP"
+          chmod +x "$QBSP"
+          echo "QBSP=$QBSP" >> "$GITHUB_ENV"
+
+      - name: Compile hangar to GoldSrc BSP30
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd dist/anonstrike
+          "$QBSP" -hlbsp -wadpath . maps/lobby_hangar.map
+          python3 ../../xash3d/scripts/validate-lobby-bsp.py maps/lobby_hangar.bsp
+
       - name: Assemble source assets
         shell: bash
         run: |
@@ -60,6 +86,8 @@ jobs:
                   elif p.suffix.lower() == ".wav":
                       (root / "sound" / "weapons" / p.name).write_bytes(z.read(n))
           PY
+          cp dist/anonstrike/maps/lobby_hangar.bsp "$ROOT/maps/"
+          cp dist/anonstrike/gfx.wad "$ROOT/"
           cp xash3d/anonstrike/gameinfo.txt "$ROOT/"
           cp xash3d/anonstrike/delta.lst "$ROOT/"
           cp xash3d/anonstrike/game.cfg "$ROOT/"
@@ -68,7 +96,8 @@ jobs:
           cp xash3d/anonstrike/touch.cfg "$ROOT/"
           cp xash3d/anonstrike/README.md "$ROOT/"
           cp xash3d/anonstrike/INSTALL-ANDROID.txt "$ROOT/"
-          python3 xash3d/scripts/validate-goldsrc-map.py "$ROOT"/maps/*.bsp
+          python3 xash3d/scripts/validate-goldsrc-map.py "$ROOT"/maps/css_india_go.bsp
+          python3 xash3d/scripts/validate-lobby-bsp.py "$ROOT"/maps/lobby_hangar.bsp
           python3 xash3d/scripts/inspect-goldsrc-mdl.py "$ROOT/models" | tee "$ROOT/MDL-REPORT.txt"
           test -s "$ROOT/maps/css_india_go.bsp"
           test -s "$ROOT/gameinfo.txt"
