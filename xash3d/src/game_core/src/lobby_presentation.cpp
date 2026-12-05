@@ -63,6 +63,12 @@ LobbyUiAction activateLobbyPrimaryAction(LobbyPresentation& presentation) noexce
     return LobbyUiAction::None;
 }
 
+std::string_view weaponSourceAssetPath(WeaponId weaponId) noexcept {
+    for (const auto& entry : kWeaponPreviews)
+        if (entry.id == weaponId) return entry.sourceAssetPath;
+    return {};
+}
+
 std::string_view operatorModelPath(OperatorId operatorId) noexcept {
     for (const auto& entry : kOperatorPreviews)
         if (entry.id == operatorId) return entry.modelPath;
@@ -71,7 +77,7 @@ std::string_view operatorModelPath(OperatorId operatorId) noexcept {
 
 std::string_view weaponModelPath(WeaponId weaponId) noexcept {
     for (const auto& entry : kWeaponPreviews)
-        if (entry.id == weaponId) return entry.modelPath;
+        if (entry.id == weaponId) return entry.runtimeModelPath;
     return {};
 }
 
