@@ -36,6 +36,15 @@ gradle_text, app_id_count = re.subn(
 if app_id_count != 1:
     raise SystemExit("Could not set ANON STRIKE Android applicationId")
 gradle_text = gradle_text.replace('\n\t\t\tapplicationIdSuffix = ".test"', '')
+# Firebase Auth 23.2.1 requires Android API 23 or newer.
+gradle_text, min_sdk_count = re.subn(
+    r"minSdk\s*=\s*\d+",
+    "minSdk = 23",
+    gradle_text,
+    count=1
+)
+if min_sdk_count != 1:
+    raise SystemExit("Could not raise Android minSdk to 23 for Firebase Auth")
 gradle.write_text(gradle_text)
 
 xml = manifest.read_text()
