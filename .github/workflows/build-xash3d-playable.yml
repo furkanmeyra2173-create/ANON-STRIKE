@@ -61,6 +61,8 @@ jobs:
         run: |
           set -euo pipefail
           cd dist/anonstrike
+          echo "---- Generated MAP around reported parser line ----"
+          nl -ba maps/lobby_hangar.map | sed -n '350,365p'
           "$QBSP" -hlbsp -wadpath . maps/lobby_hangar.map
           "$LIGHT" -extra4 maps/lobby_hangar.bsp
           python3 ../../xash3d/scripts/validate-lobby-bsp.py maps/lobby_hangar.bsp
@@ -91,6 +93,9 @@ jobs:
                   elif p.suffix.lower() == ".wav":
                       (root / "sound" / "weapons" / p.name).write_bytes(z.read(n))
           PY
+          # Include the already available GoldSrc player models for both teams.
+          mkdir -p "$ROOT/models/player"
+          cp -R xash3d/anonstrike/models/player/* "$ROOT/models/player/"
           cp xash3d/anonstrike/gameinfo.txt "$ROOT/"
           cp xash3d/anonstrike/delta.lst "$ROOT/"
           cp xash3d/anonstrike/game.cfg "$ROOT/"
@@ -102,6 +107,11 @@ jobs:
           python3 xash3d/scripts/validate-goldsrc-map.py "$ROOT"/maps/css_india_go.bsp
           python3 xash3d/scripts/validate-lobby-bsp.py "$ROOT"/maps/lobby_hangar.bsp
           python3 xash3d/scripts/inspect-goldsrc-mdl.py "$ROOT/models" | tee "$ROOT/MDL-REPORT.txt"
+          test -s "$ROOT/models/player/terror/terror.mdl"
+          test -s "$ROOT/models/player/gign/gign.mdl"
+          test -s "$ROOT/models/player/gsg9/gsg9.mdl"
+          test -s "$ROOT/models/player/sas/sas.mdl"
+          test -s "$ROOT/models/player/urban/urban.mdl"
           test -s "$ROOT/maps/css_india_go.bsp"
           test -s "$ROOT/gameinfo.txt"
           cat > "$ROOT/BUILD-STATUS.txt" <<'EOF'
