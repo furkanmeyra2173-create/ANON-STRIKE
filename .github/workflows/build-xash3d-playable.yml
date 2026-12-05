@@ -1,17 +1,21 @@
-name: Build ANON STRIKE Xash3D playable prototype
+name: Build ANON STRIKE independent Xash3D asset package
 
 on:
   workflow_dispatch:
   push:
     branches: [xash3d-port]
     paths:
-      - "xash3d/**"
       - "map1.zip"
       - "ak-47-dark-lord.zip"
+      - "xash3d/anonstrike/**"
       - ".github/workflows/build-xash3d-playable.yml"
 
+permissions:
+  contents: read
+
 jobs:
-  build:
+  assets:
+    name: Validate and package independent game assets
     runs-on: ubuntu-latest
     steps:
       - name: Checkout ANON STRIKE
@@ -19,124 +23,69 @@ jobs:
         with:
           ref: xash3d-port
 
-      - name: Set up Java
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: "17"
-
-      - name: Prepare Android SDK
-        run: |
-          echo "ANDROID_HOME=$ANDROID_HOME"
-          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null 2>&1 || true
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-34" "build-tools;34.0.0" "ndk;26.1.10909125" >/dev/null
-
-      - name: Checkout FWGS HLSDK Portable
-        uses: actions/checkout@v4
-        with:
-          repository: FWGS/hlsdk-portable
-          ref: mobile_hacks
-          path: hlsdk
-          submodules: recursive
-
-      - name: Apply ANON STRIKE team spawn changes
-        working-directory: hlsdk
+      - name: Validate game identity (no Half-Life modules)
+        shell: bash
         run: |
           set -euo pipefail
-          python3 "$GITHUB_WORKSPACE/xash3d/scripts/apply-team-spawns.py"
+          grep -q '^basedir "anonstrike"' xash3d/anonstrike/gameinfo.txt
+          grep -q '^fallback_dir "anonstrike"' xash3d/anonstrike/gameinfo.txt
+          grep -q '^gamedll "dlls/anonstrike_server"' xash3d/anonstrike/gameinfo.txt
+          grep -q '^clientdll "cl_dlls/anonstrike_client"' xash3d/anonstrike/gameinfo.txt
+          ! grep -Eiq 'hl\.dll|libhl_|valve/' xash3d/anonstrike/gameinfo.txt
+          echo "Independent ANON STRIKE game identity validated."
 
-      - name: Strip unused HL precaches (fix game-data warning)
-        working-directory: hlsdk
+      - name: Assemble source assets
+        shell: bash
         run: |
           set -euo pipefail
-          python3 "$GITHUB_WORKSPACE/xash3d/scripts/strip-unused-precaches.py"
-
-      - name: Neutralize fatal HUD number_0 check (true root of reinstall dialog)
-        working-directory: hlsdk
-        run: |
-          set -euo pipefail
-          python3 "$GITHUB_WORKSPACE/xash3d/scripts/patch-hud-nofatal.py"
-
-      - name: Validate ANON STRIKE build scripts
-        run: python3 -m py_compile xash3d/scripts/*.py
-      - name: Configure mod output directory
-        working-directory: hlsdk
-        run: |
-          sed -i 's/^GAMEDIR=valve /GAMEDIR=anonstrike /' mod_options.txt
-          grep '^GAMEDIR=' mod_options.txt
-
-      - name: Build Android game libraries
-        working-directory: hlsdk/android
-        run: |
-          chmod +x ./gradlew
-          ./gradlew --no-daemon assembleRelease
-
-      - name: Assemble mod folder
-        run: |
-          set -euo pipefail
-          mkdir -p dist/anonstrike/{maps,gfx/env,models,sound/weapons,dlls,cl_dlls}
+          ROOT="dist/anonstrike"
+          mkdir -p "$ROOT/maps" "$ROOT/gfx/env" "$ROOT/models" "$ROOT/sound/weapons"
           python3 - <<'PY'
-          import zipfile
           from pathlib import Path
+          import zipfile
+          root = Path("dist/anonstrike")
           with zipfile.ZipFile("map1.zip") as z:
               for n in z.namelist():
-                  p = Path(n)
-                  if p.name == "css_india_go.bsp" and p.suffix.lower() == ".bsp":
-                      target = Path("dist/anonstrike/maps") / p.name
-                      target.write_bytes(z.read(n))
-                  elif p.suffix.lower() == ".tga" and "gfx/env/" in n.replace("\\", "/"):
-                      target = Path("dist/anonstrike/gfx/env") / p.name
-                      target.write_bytes(z.read(n))
+                  p = Path(n.replace("\\\\", "/"))
+                  if p.name.lower().endswith(".bsp"):
+                      (root / "maps" / p.name).write_bytes(z.read(n))
+                  elif p.suffix.lower() == ".tga" and "gfx/env/" in n.replace("\\\\", "/"):
+                      (root / "gfx/env" / p.name).write_bytes(z.read(n))
           with zipfile.ZipFile("ak-47-dark-lord.zip") as z:
               for n in z.namelist():
-                  p = Path(n)
-                  normalized = n.replace("\\", "/").lower()
-                  if p.suffix.lower() == ".mdl" and "/models/" in "/" + normalized:
-                      (Path("dist/anonstrike/models") / p.name).write_bytes(z.read(n))
+                  p = Path(n.replace("\\\\", "/"))
+                  lower = n.replace("\\\\", "/").lower()
+                  if p.suffix.lower() == ".mdl" and "/models/" in "/" + lower:
+                      (root / "models" / p.name).write_bytes(z.read(n))
                   elif p.suffix.lower() == ".wav":
-                      (Path("dist/anonstrike/sound/weapons") / p.name).write_bytes(z.read(n))
+                      (root / "sound" / "weapons" / p.name).write_bytes(z.read(n))
           PY
-          cp -a xash3d/anonstrike/models/player dist/anonstrike/models/
-          cp xash3d/anonstrike/gameinfo.txt dist/anonstrike/
-          cp xash3d/anonstrike/delta.lst dist/anonstrike/
-          cp xash3d/anonstrike/VALVE-SDK-LICENSE.txt dist/anonstrike/
-          cp xash3d/anonstrike/INSTALL-ANDROID.txt dist/anonstrike/
-          cp xash3d/anonstrike/game.cfg dist/anonstrike/
-          cp xash3d/anonstrike/config.cfg dist/anonstrike/
-          cp xash3d/anonstrike/server.cfg dist/anonstrike/
-          cp xash3d/anonstrike/touch.cfg dist/anonstrike/
-          python3 xash3d/scripts/tune-ak47-viewmodel.py
-          python3 xash3d/scripts/make-unarmed-viewmodel.py
-          python3 xash3d/scripts/pack-model-stubs.py
-          python3 xash3d/scripts/build-anonstrike-gfxwad.py
-          python3 xash3d/scripts/validate-goldsrc-map.py dist/anonstrike/maps/css_india_go.bsp
-          python3 xash3d/scripts/inspect-goldsrc-mdl.py dist/anonstrike/models | tee dist/anonstrike/MDL-REPORT.txt
-          echo "=== PACKAGED WEAPON SOUNDS ==="
-          find dist/anonstrike/sound -type f -printf '%P\n' | sort || true
-          test -s dist/anonstrike/maps/css_india_go.bsp
-          test -s dist/anonstrike/game.cfg
-          test -s dist/anonstrike/touch.cfg
-          test -s dist/anonstrike/gfx.wad
-          test -s dist/anonstrike/delta.lst
-          test -s dist/anonstrike/models/v_hands.mdl
+          cp xash3d/anonstrike/gameinfo.txt "$ROOT/"
+          cp xash3d/anonstrike/delta.lst "$ROOT/"
+          cp xash3d/anonstrike/game.cfg "$ROOT/"
+          cp xash3d/anonstrike/config.cfg "$ROOT/"
+          cp xash3d/anonstrike/server.cfg "$ROOT/"
+          cp xash3d/anonstrike/touch.cfg "$ROOT/"
+          cp xash3d/anonstrike/README.md "$ROOT/"
+          cp xash3d/anonstrike/INSTALL-ANDROID.txt "$ROOT/"
+          python3 xash3d/scripts/validate-goldsrc-map.py "$ROOT"/maps/*.bsp
+          python3 xash3d/scripts/inspect-goldsrc-mdl.py "$ROOT/models" | tee "$ROOT/MDL-REPORT.txt"
+          test -s "$ROOT/maps/css_india_go.bsp"
+          test -s "$ROOT/gameinfo.txt"
+          cat > "$ROOT/BUILD-STATUS.txt" <<'EOF'
+          ASSET PACKAGE ONLY — NOT PLAYABLE YET
+          Custom ANON STRIKE Android ARM64 server/client DLLs are not implemented.
+          No Half-Life game DLLs or retail valve/ data are included.
+          Xash3D engine ABI compatibility is required for future custom modules.
+          EOF
+          mkdir -p dist
+          cd dist
+          zip -qr ANON-STRIKE-independent-assets.zip anonstrike
 
-      - name: Extract ARM64 SDK libraries from Android build
-        run: |
-          set -euo pipefail
-          APK="$(find hlsdk/android/app/build/outputs/apk/release -name '*.apk' -print -quit)"
-          test -n "$APK"
-          mkdir -p /tmp/hlsdk-apk
-          unzip -q "$APK" -d /tmp/hlsdk-apk
-          find /tmp/hlsdk-apk/lib -maxdepth 2 -type f -print
-          find /tmp/hlsdk-apk/lib -type f -name '*hl*arm64*.so' -exec cp {} dist/anonstrike/dlls/ \;
-          find /tmp/hlsdk-apk/lib -type f -name '*client*arm64*.so' -exec cp {} dist/anonstrike/cl_dlls/ \;
-          test -n "$(find dist/anonstrike/dlls -type f -name '*.so' -print -quit)"
-          test -n "$(find dist/anonstrike/cl_dlls -type f -name '*.so' -print -quit)"
-          find dist/anonstrike -maxdepth 3 -type f -printf '%P\n' | sort > dist/anonstrike/MANIFEST.txt
-
-      - name: Upload prototype ZIP
+      - name: Upload asset package
         uses: actions/upload-artifact@v4
         with:
-          name: ANON-STRIKE-Xash3D-playable-prototype
-          path: dist/anonstrike/
+          name: ANON-STRIKE-independent-assets
+          path: dist/ANON-STRIKE-independent-assets.zip
+          if-no-files-found: error
           retention-days: 14

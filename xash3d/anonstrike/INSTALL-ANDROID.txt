@@ -1,22 +1,16 @@
-ANON STRIKE v0.23 — ANDROID INSTALL
+ANON STRIKE — Xash3D development build
 
-1. Extract the ZIP completely.
-2. Copy the extracted contents into the Xash3D data folder so the path becomes:
-     xash/anonstrike/
-   (the folder name must be exactly "anonstrike")
-3. Open Xash3D FWGS and select ANON STRIKE from the game list.
-4. Press New Game. The map css_india_go should load.
+This repository is currently preparing an independent ANON STRIKE game module.
 
-ROOT CAUSE FIXED in v0.23
-The dialog "There is something wrong with your game data! Please, reinstall"
-comes from HLSDK client code (cl_dll/hud.cpp). On VidInit it looks for the
-HUD sprite "number_0" (from Half-Life's sprites/hud.txt). When that sprite
-is missing it shows the dialog and quits.
+Do not install this asset-only package as a playable game yet. The custom Android ARM64 server and client modules are not implemented in this stage.
 
-ANON STRIKE is a self-contained mod without Half-Life valve sprites, so that
-check is now patched to be non-fatal. Numeric health/ammo digits may be
-hidden; the game continues.
+When a tested build is published:
+1. Extract the complete archive.
+2. Copy the anonstrike/ directory into the Xash3D data directory.
+3. Confirm that the game folder is xash/anonstrike/.
+4. Select ANON STRIKE in Xash3D.
 
-Also included: model stubs for unused HL weapons so console is cleaner.
-
-If New Game still fails, send a full console screenshot from the top.
+Important:
+- Do not install or copy Half-Life's valve/ directory.
+- ANON STRIKE must load dlls/anonstrike_server and cl_dlls/anonstrike_client.
+- Xash3D's engine ABI is required, but Half-Life game DLLs and retail game data are not.

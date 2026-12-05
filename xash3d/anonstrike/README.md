@@ -1,15 +1,22 @@
-# ANON STRIKE — Xash3D port
+# ANON STRIKE — independent Xash3D game
 
-This folder is the isolated GoldSrc/Xash3D asset project. The original Godot project is not modified.
+ANON STRIKE uses **Xash3D FWGS as its engine only**. It is not the Half-Life game and must not require the retail Half-Life `valve/` game directory.
 
-## Included assets
-- Map: `maps/css_india_go.bsp`
-- Environment textures: `gfx/env/css_dust*.tga`
-- AK-47 models: `models/p_ak47.mdl`, `models/v_ak47.mdl`, `models/w_ak47.mdl`
-- Weapon audio: `sound/weapons/*.wav`
+## Independence rules
 
-## Current stage
-Asset extraction and format validation only. This is not yet a complete playable mod: game DLL/client code, weapon registration, player hands/animations, menu and gameplay systems still need implementation and testing.
+- Game directory: `anonstrike/` only.
+- Server module name: `dlls/anonstrike_server`.
+- Client module name: `cl_dlls/anonstrike_client`.
+- No `hl.dll`, `libhl_*.so`, `client.so`, or Half-Life gameplay module may be packaged.
+- No `valve/` fallback directory and no Half-Life retail data dependency.
+- The modules must implement the Xash3D/GoldSrc engine's required game-DLL ABI. That ABI is an engine interface, not a dependency on Half-Life gameplay code.
 
-## Build
-The GitHub Actions workflow `Build Xash3D asset package` validates the BSP/MDL headers and publishes a ZIP artifact for the next development stage.
+## Current honest status
+
+This commit corrects the game identity/configuration and removes the old build path that compiled FWGS HLSDK gameplay code as ANON STRIKE. The custom ANON STRIKE server/client modules are **not implemented yet**, so this package is not advertised as playable. The asset workflow validates and packages game assets only. A later build will compile the independent modules against engine interface headers and must pass Android ARM64 symbol/load checks before being called playable.
+
+## Assets
+
+- The supplied BSP map is extracted from `map1.zip`.
+- GoldSrc MDL and WAV assets are extracted from `ak-47-dark-lord.zip`.
+- GLB assets remain source assets; Xash3D cannot load GLB directly. They need a deliberate conversion/export pipeline before use in-game.
