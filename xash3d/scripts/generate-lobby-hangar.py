@@ -32,11 +32,6 @@ def texture(name, base):
             + struct.pack("<II4I", w, h, *offsets)
             + b"".join(levels) + struct.pack("<H", 256) + palette)
 
-# Add the mandatory console character atlas as a Quake LMP lump.
-conchars = make_conchars()
-entries.append((12 + len(payload), len(conchars), len(conchars), 68, 0, b"\0\0", b"conchars".ljust(16, b"\0")))
-payload.extend(conchars)
-
 textures = [
     ("AS_CONCRETE", (105, 111, 116)),
     ("AS_METAL", (73, 91, 105)),
@@ -107,6 +102,11 @@ def make_conchars():
 
 payload = bytearray()
 entries = []
+# Add the mandatory console character atlas as a Quake LMP lump.
+conchars = make_conchars()
+entries.append((12 + len(payload), len(conchars), len(conchars), 68, 0, b"\0\0", b"conchars".ljust(16, b"\0")))
+payload.extend(conchars)
+
 for name, color in textures:
     data = texture(name, color)
     pos = 12 + len(payload)
