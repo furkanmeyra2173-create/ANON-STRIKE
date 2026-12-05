@@ -40,6 +40,7 @@ jobs:
         run: |
           set -euo pipefail
           python3 xash3d/scripts/generate-lobby-hangar.py
+          python3 xash3d/scripts/validate-gfx-wad.py dist/anonstrike/gfx.wad
 
       - name: Install GoldSrc BSP compiler
         shell: bash
