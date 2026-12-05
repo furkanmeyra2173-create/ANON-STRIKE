@@ -5,15 +5,18 @@ ANON STRIKE uses **Xash3D FWGS as its engine only**. It is not the Half-Life gam
 ## Independence rules
 
 - Game directory: `anonstrike/` only.
-- Server module: `dlls/libanonstrike_server_android_arm64.so` for Android ARM64.
-- Client module: `cl_dlls/anonstrike_client` is a later implementation stage.
+- Android ARM64 server module: `dlls/libanonstrike_server_android_arm64.so`.
+- The Android module must be installed into Xash3D's private `files/gamelibs/anonstrike/dlls/` directory. Shared external storage is not an executable library path on Android.
+- Client HUD module and full gameplay implementation are future work.
 - No `hl.dll`, `libhl_*.so`, or Half-Life gameplay module may be packaged.
 - No `valve/` fallback directory and no Half-Life retail data dependency.
 - The module boundary is implemented independently; no Valve/GoldSrc SDK headers or source files are vendored.
 
 ## Current honest status
 
-The independent server-module bridge is now in the source tree. It supplies the v140 module entry points and safe initialization callbacks so the engine can begin loading the game module. Unsupported gameplay callbacks are inert; this is **not yet a playable FPS**. The Android ARM64 workflow builds and validates the server shared object, but the client HUD module, real player movement, weapon logic, and multiplayer implementation remain future work. Device testing is required before the module can be called runtime-compatible.
+The independent server-module bridge is built for Android ARM64 and validated as an AArch64 shared object. Xash3D Android's VFS only searches executable paths for native libraries; on Android the engine marks its app-private `/data/.../files/gamelibs/` tree executable, not the shared `/storage/emulated/0/` game folder. Use `INSTALL-ANON-STRIKE-LIBS.sh` from an ADB shell to copy the bridge into the correct private location.
+
+This is **not yet a playable FPS**. Unsupported gameplay callbacks are inert; the client HUD module, real player movement, weapon logic, and multiplayer implementation remain future work. Device testing is required before the module can be called runtime-compatible.
 
 ## Assets
 
