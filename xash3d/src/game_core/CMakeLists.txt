@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.16)
 project(anon_strike_game_core LANGUAGES CXX)
 
-add_library(anonstrike_game_core STATIC src/game_core.cpp)
+add_library(anonstrike_game_core STATIC src/game_core.cpp src/lobby.cpp)
 target_include_directories(anonstrike_game_core PUBLIC include)
 target_compile_features(anonstrike_game_core PUBLIC cxx_std_17)
 set_target_properties(anonstrike_game_core PROPERTIES POSITION_INDEPENDENT_CODE ON)
