@@ -1,0 +1,26 @@
+name: Test ANON STRIKE independent game core
+
+on:
+  push:
+    branches: [xash3d-port]
+    paths:
+      - "xash3d/src/game_core/**"
+      - ".github/workflows/test-anonstrike-core.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: xash3d-port
+      - name: Configure
+        run: cmake -S xash3d/src/game_core -B build
+      - name: Build
+        run: cmake --build build --parallel 2
+      - name: Test
+        run: ctest --test-dir build --output-on-failure
