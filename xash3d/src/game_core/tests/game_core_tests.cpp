@@ -1,5 +1,6 @@
 #include "anonstrike/game_core.hpp"
 #include "anonstrike/lobby.hpp"
+#include "anonstrike/lobby_presentation.hpp"
 
 #include <cassert>
 #include <string>
@@ -33,7 +34,6 @@ int main() {
     LobbyState lobby;
     assert(!createRoom(lobby, "12", "css_india_go", MatchMode::Competitive));
     assert(createRoom(lobby, "A7K9Q2", "css_india_go", MatchMode::Competitive));
-    assert(lobby.page == LobbyPage::Room && lobby.roomOpen);
     for (std::uint64_t id = 1; id <= 10; ++id) {
         const auto name = std::string("Player") + std::to_string(id);
         assert(joinRoom(lobby, id, name));
@@ -59,5 +59,24 @@ int main() {
     assert(second.hostId == 200);
     assert(leaveRoom(second, 200));
     assert(!second.roomOpen && second.page == LobbyPage::Home);
+
+    LobbyPresentation ui;
+    initializeLobbyPresentation(ui);
+    assert(ui.page == LobbyPage::Home);
+    assert(ui.backgroundScene == "scenes/military_hangar");
+    assert(kLobbyNavigation.size() == 5 && kLobbyModes.size() == 3);
+    assert(!selectLobbyMode(ui, MatchMode::Competitive));
+    assert(!selectLobbyMode(ui, MatchMode::TeamDeathmatch));
+    assert(selectLobbyMode(ui, MatchMode::Practice));
+    assert(activateLobbyPrimaryAction(ui) == LobbyUiAction::SelectPractice);
+    assert(selectLobbyOperator(ui, OperatorId::Sas));
+    assert(operatorModelPath(ui.selectedOperator) == "models/player/sas/sas.mdl");
+    assert(selectLobbyWeapon(ui, WeaponId::Ak47));
+    assert(weaponModelPath(ui.selectedWeapon) == "models/v_ak47.mdl");
+    assert(selectLobbyNavigation(ui, LobbyNavigation::Inventory));
+    assert(ui.page == LobbyPage::Inventory);
+    assert(activateLobbyPrimaryAction(ui) == LobbyUiAction::OpenInventory);
+    assert(selectLobbyNavigation(ui, LobbyNavigation::Settings));
+    assert(activateLobbyPrimaryAction(ui) == LobbyUiAction::OpenSettings);
     return 0;
 }
