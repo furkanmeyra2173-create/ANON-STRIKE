@@ -1,53 +1,50 @@
-# ANON STRIKE Lobby — Xash3D
+# ANON STRIKE — Standoff-style lobby plan
 
-This document tracks the actual lobby and multiplayer implementation. It is not a claim that the finished lobby is already running.
+This folder documents the intended in-game lobby. It is not a claim that the finished 3D screen is already rendered by Xash3D.
 
-## Target lobby layout
+## Main lobby visual target
 
-- Landscape, mobile-first layout with tactical graphite panels and restrained red accents.
-- Central operator preview, selected weapon, and player card.
-- Left navigation: PLAY, INVENTORY, STORE, MISSIONS.
-- Top bar: profile, level, credits, settings.
-- PLAY contains Practice, Create Room, Join by Code, and Online Match.
-- A room screen shows the map, room code, invite/copy action, player slots, and team assignment.
-- T and CT each have five slots. The host can start only when the room is ready.
-- STORE, ranked matchmaking, and progression remain unavailable until their real systems exist.
+- Landscape, mobile-first screen; no generic New Game front page.
+- Full-height 3D operator preview in the center/right, standing with the currently selected weapon.
+- Real 3D military-base / hangar scene behind the operator, with restrained idle animation and camera movement.
+- Top bar: player avatar/name, level, credits, settings.
+- Left rail: PLAY, INVENTORY, STORE, MISSIONS.
+- Play panel: Competitive 5v5, Team Deathmatch, Practice.
+- Selected operator and weapon are visible in the lobby; selecting one changes the preview when model assets are wired.
+- Buttons navigate to real screens. Store, missions, ranked queue and online status must not show fake data.
 
-## Verified assets and current configuration
+## Room lobby
 
-- Xash3D/GoldSrc BSP map: `maps/css_india_go.bsp`.
-- AK-47 view, player, and world models plus weapon WAV files.
-- Five GoldSrc v10 player models: terror, gign, gsg9, sas, urban.
-- ARM64 client and HLSDK game libraries are packaged by GitHub Actions.
-- `nomodels 0` allows the engine to accept player model selection.
-- `game.cfg` enables the SDK's basic two-team mode with `terror` and `gign`, and auto-assigns a player to the smaller team.
-- `server.cfg` contains initial internet-server network settings.
+- Ten player cards split into Terrorist (5) and Counter-Terrorist (5).
+- Each card shows player name, team, and ready state.
+- Host indicator and host-only Start control.
+- Room code and invite/copy action.
+- Map preview/name and selected mode.
+- Team switching only while the destination team has capacity.
+- A match can start only with ten occupied slots, five players per side, and every player ready.
 
-## Current limitations — do not present these as finished
+## Implemented in the C++ game-core layer
 
-- The current DLL is still the generic FWGS Half-Life SDK with its stock teamplay mode; it is not yet a custom ANON STRIKE game DLL.
-- The initial two-team configuration uses terror and gign as the two team model names. GSG9, SAS, and Urban are packaged but are not yet selectable CT appearances.
-- The map has 16 `info_player_deathmatch` and 16 `info_player_start` entities. The build patch now selects deathmatch starts for `terror` and player-start entities for `gign`; this still needs in-device spawn verification.
-- Counter-Strike-specific buy zones and equipment entities are present in the map; the generic Half-Life DLL does not implement full Counter-Strike round/buy rules.
-- The packaged `touch.cfg` provides left analog movement, right drag-to-look, fire, jump, reload, crouch, use, drop, weapon cycling, and automatic sprint on full-forward joystick input. Touch is explicitly enabled and the profile is loaded from `touch.cfg`; actual feel and multitouch behavior still need device testing.
-- The AK-47 viewmodel is connected to the weapon code with correct draw/fire/reload sequence indices. Its 3-second reload keeps all three embedded sound events; firing uses the supplied AK sound. A generated `v_hands.mdl` excludes the weapon bodypart and is selected after dropping the final weapon.
-- The BSP30 map and its 16 Terrorist / 16 Counter-Terrorist spawn entities pass automated validation. Player and weapon MDL files pass GoldSrc v10 integrity checks.
-- There is no custom GameUI lobby, room-code service, public dedicated server, or internet matchmaking yet.
-- The mod still depends on compatible base Valve game data; the current ZIP is not a standalone Xash3D installation.
+- LobbyState, lobby pages and match modes.
+- Room setup with a caller-provided room code (the core does not invent a fake online room service).
+- Up to ten player slots, balanced automatic team assignment, team switching, ready states, host handoff on leave, and host-only start validation.
+- Native CMake tests cover full 5v5 readiness, over-capacity joins, invalid room codes, host permissions and host handoff.
 
-## Implementation order
+## Not implemented yet
 
-1. Verify team-specific spawns, movement, weapon orientation, and animation timing on the actual Xash3D device.
-2. Add the other CT appearances (GIGN, GSG9, SAS, Urban) without treating them as separate teams.
-3. Add bot practice and the touch-friendly ANON STRIKE GameUI lobby.
-4. Implement room creation, short room codes, invitations, and player/team slots.
-5. Bring up a public internet-reachable dedicated server and test 2–3 remote clients.
-6. Expand to 5v5, add reconnect handling, and only then expose ranked/online matchmaking.
+- This C++ lobby model is not yet connected to an Xash3D GameUI/client module and does not render the Standoff-style screen.
+- No real room-code backend, invites, matchmaking, dedicated server or online player list exists yet.
+- 3D operator preview, lobby scene, animation, inventory/store screens and touch navigation still need the actual client-side UI implementation.
+- Do not call this build a finished/playable lobby until those pieces are connected and tested on the Android device.
 
-## Licensing checkpoint
+## Integration order
 
-The upstream HLSDK source includes a Valve/Id Software notice restricting use to non-commercial enhancements unless separate permission is obtained. Before any commercial release, replace affected code with a properly licensed clean-room implementation or obtain the required rights. Do not assume the current SDK prototype is cleared for sale.
+1. Build the touch-friendly GameUI/client screen using the layout above.
+2. Connect its navigation and room widgets to this lobby core.
+3. Wire the operator/weapon preview to actual GoldSrc-compatible model assets and validate model formats.
+4. Add a real room service and server connection before enabling online actions.
+5. Test the complete screen and touch controls in Xash3D FWGS on Android.
 
-## Honesty rule
+## Engine / game distinction
 
-Never display fake player counts, fake online status, fake matchmaking, or fake currency. Online actions must remain unavailable until a real server and room service are connected.
+Xash3D is the engine; ANON STRIKE is the game. The target is an ANON STRIKE-branded game UI and gameplay, not the Half-Life menu or Half-Life game. Xash3D still expects its compatible engine/module interfaces; this lobby model alone is not a replacement for those modules.
