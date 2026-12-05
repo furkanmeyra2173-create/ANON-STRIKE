@@ -63,7 +63,7 @@ int main() {
     LobbyPresentation ui;
     initializeLobbyPresentation(ui);
     assert(ui.page == LobbyPage::Home);
-    assert(ui.backgroundScene == "scenes/military_hangar");
+    assert(ui.backgroundSceneId == "military_hangar");
     assert(kLobbyNavigation.size() == 5 && kLobbyModes.size() == 3);
     assert(!selectLobbyMode(ui, MatchMode::Competitive));
     assert(!selectLobbyMode(ui, MatchMode::TeamDeathmatch));
@@ -72,7 +72,8 @@ int main() {
     assert(selectLobbyOperator(ui, OperatorId::Sas));
     assert(operatorModelPath(ui.selectedOperator) == "models/player/sas/sas.mdl");
     assert(selectLobbyWeapon(ui, WeaponId::Ak47));
-    assert(weaponModelPath(ui.selectedWeapon) == "models/v_ak47.mdl");
+    assert(weaponSourceAssetPath(ui.selectedWeapon) == "assets/imported_models/fps_ak_animated.glb");
+    assert(weaponModelPath(ui.selectedWeapon).empty()); // GLB is not a GoldSrc runtime MDL.
     assert(selectLobbyNavigation(ui, LobbyNavigation::Inventory));
     assert(ui.page == LobbyPage::Inventory);
     assert(activateLobbyPrimaryAction(ui) == LobbyUiAction::OpenInventory);
