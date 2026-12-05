@@ -68,7 +68,6 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p engine/android/app/src/main/jniLibs/arm64-v8a
-          cp anonstrike/xash3d/src/game_core/../../../../../../tmp/never-used 2>/dev/null || true
           cp /tmp/anonstrike-android-build/libanonstrike_server_android_arm64.so \
             engine/android/app/src/main/jniLibs/arm64-v8a/
           sed -i 's/applicationId = "su.xash.engine"/applicationId = "com.anonstrike.mobile"/' \
