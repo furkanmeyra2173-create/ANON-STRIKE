@@ -5,7 +5,7 @@ type "Multiplayer"
 version 0.26
 basedir "anonstrike"
 fallback_dir "anonstrike"
-startmap "css_india_go"
+startmap "lobby_hangar"
 mp_entity "info_player_deathmatch"
 sp_entity "info_player_start"
 gamedll "dlls/anonstrike_server"
