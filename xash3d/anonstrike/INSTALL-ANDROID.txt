@@ -1,17 +1,31 @@
-ANON STRIKE — Xash3D development build
+ANON STRIKE — Xash3D FWGS Android ARM64 development build
 
-The Android ARM64 package now includes an initial independent server-module bridge.
-It is a development milestone, not a finished playable game.
+IMPORTANT: Xash3D 0.21 on Android does not load native game libraries from
+/storage/emulated/0 (shared storage). It only marks app-private /data/... paths
+as executable. The server module must be copied into the Xash3D app's private
+files/gamelibs/anonstrike/dlls/ directory.
 
-When the latest validated package is available:
-1. Extract the complete archive.
-2. Copy the anonstrike/ directory into the Xash3D data directory.
-3. Confirm that the game folder is xash/anonstrike/.
-4. Select ANON STRIKE in Xash3D.
-5. Test the lobby_hangar map and report the exact console output if loading fails.
+1. Extract ANON-STRIKE-independent-assets.zip into /storage/emulated/0/xash/.
+   The resulting game folder must be /storage/emulated/0/xash/anonstrike/.
+2. Keep the included dlls/libanonstrike_server_android_arm64.so in that folder.
+3. Install LADB or another local ADB-shell client and connect it to Android
+   Wireless debugging. Run this command in its ADB shell:
+     sh /storage/emulated/0/xash/anonstrike/INSTALL-ANON-STRIKE-LIBS.sh
+   The script uses the package name seen in the supplied engine log:
+     su.xash.engine.test
+   If your Xash3D package name differs, pass it as the first argument:
+     sh /storage/emulated/0/xash/anonstrike/INSTALL-ANON-STRIKE-LIBS.sh PACKAGE.NAME
+4. Fully close and restart Xash3D, then run:
+     map lobby_hangar
 
-Important:
-- Do not install or copy Half-Life's valve/ directory.
-- The server module is dlls/libanonstrike_server_android_arm64.so.
-- The client HUD module and real gameplay callbacks are not complete yet.
-- ANON STRIKE must not load Half-Life game DLLs or retail game data.
+If the script reports "run-as cannot access package", the installed Xash3D
+build is not debuggable. Do not move the .so back and forth or rename it;
+we will need a launcher build that installs the module into app-private
+gamelibs automatically.
+
+Development status:
+- Android ARM64 server bridge is built and packaged.
+- This bridge is not a finished game server; gameplay callbacks are still
+  incomplete and the client HUD module is not implemented.
+- The module must load successfully before further runtime testing.
+- No Half-Life game DLLs or retail valve/ data are included.
