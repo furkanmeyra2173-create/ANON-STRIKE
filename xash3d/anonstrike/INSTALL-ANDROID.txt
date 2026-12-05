@@ -1,16 +1,17 @@
 ANON STRIKE — Xash3D development build
 
-This repository is currently preparing an independent ANON STRIKE game module.
+The Android ARM64 package now includes an initial independent server-module bridge.
+It is a development milestone, not a finished playable game.
 
-Do not install this asset-only package as a playable game yet. The custom Android ARM64 server and client modules are not implemented in this stage.
-
-When a tested build is published:
+When the latest validated package is available:
 1. Extract the complete archive.
 2. Copy the anonstrike/ directory into the Xash3D data directory.
 3. Confirm that the game folder is xash/anonstrike/.
 4. Select ANON STRIKE in Xash3D.
+5. Test the lobby_hangar map and report the exact console output if loading fails.
 
 Important:
 - Do not install or copy Half-Life's valve/ directory.
-- ANON STRIKE must load dlls/anonstrike_server and cl_dlls/anonstrike_client.
-- Xash3D's engine ABI is required, but Half-Life game DLLs and retail game data are not.
+- The server module is dlls/libanonstrike_server_android_arm64.so.
+- The client HUD module and real gameplay callbacks are not complete yet.
+- ANON STRIKE must not load Half-Life game DLLs or retail game data.
