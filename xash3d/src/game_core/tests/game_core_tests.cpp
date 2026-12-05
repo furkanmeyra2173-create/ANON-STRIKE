@@ -1,6 +1,8 @@
 #include "anonstrike/game_core.hpp"
+#include "anonstrike/lobby.hpp"
 
 #include <cassert>
+#include <string>
 
 using namespace anonstrike;
 
@@ -27,5 +29,35 @@ int main() {
     assert(evaluateRound(round) == RoundPhase::TerroristsWon);
     beginRound(round, 0, 0);
     assert(round.phase == RoundPhase::Draw);
+
+    LobbyState lobby;
+    assert(!createRoom(lobby, "12", "css_india_go", MatchMode::Competitive));
+    assert(createRoom(lobby, "A7K9Q2", "css_india_go", MatchMode::Competitive));
+    assert(lobby.page == LobbyPage::Room && lobby.roomOpen);
+    for (std::uint64_t id = 1; id <= 10; ++id) {
+        const auto name = std::string("Player") + std::to_string(id);
+        assert(joinRoom(lobby, id, name));
+    }
+    assert(!joinRoom(lobby, 11, "Player11"));
+    assert(lobby.playerCount == 10);
+    assert(teamCount(lobby, LobbyTeam::Terrorist) == 5);
+    assert(teamCount(lobby, LobbyTeam::CounterTerrorist) == 5);
+    assert(!canStartMatch(lobby));
+    assert(!startMatch(lobby, 2));
+    for (std::uint64_t id = 1; id <= 10; ++id)
+        assert(setPlayerReady(lobby, id, true));
+    assert(canStartMatch(lobby));
+    assert(!startMatch(lobby, 2));
+    assert(startMatch(lobby, 1));
+    assert(!lobby.roomOpen);
+
+    LobbyState second;
+    assert(createRoom(second, "ROOM42", "css_india_go", MatchMode::TeamDeathmatch));
+    assert(joinRoom(second, 100, "Host"));
+    assert(joinRoom(second, 200, "Guest"));
+    assert(leaveRoom(second, 100));
+    assert(second.hostId == 200);
+    assert(leaveRoom(second, 200));
+    assert(!second.roomOpen && second.page == LobbyPage::Home);
     return 0;
 }
