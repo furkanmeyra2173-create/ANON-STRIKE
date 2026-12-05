@@ -50,6 +50,12 @@ bool selectLobbyWeapon(LobbyPresentation& presentation, WeaponId weaponId) noexc
 }
 
 LobbyUiAction activateLobbyPrimaryAction(LobbyPresentation& presentation) noexcept {
+    if (presentation.selectedNavigation == LobbyNavigation::Play) {
+        bool available = false;
+        for (const auto& entry : kLobbyModes)
+            if (entry.id == presentation.selectedMode) available = entry.available;
+        if (!available) return LobbyUiAction::None;
+    }
     switch (presentation.selectedNavigation) {
         case LobbyNavigation::Play:
             if (presentation.selectedMode == MatchMode::Practice) return LobbyUiAction::SelectPractice;
