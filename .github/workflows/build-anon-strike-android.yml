@@ -43,7 +43,7 @@ jobs:
         run: |
           set -euo pipefail
           cd xash-engine
-          bash scripts/gha/deps_android.sh
+          GITHUB_WORKSPACE="$PWD" bash scripts/gha/deps_android.sh
 
       - name: Build Xash3D 0.21 ANON STRIKE APK
         env:
@@ -54,7 +54,7 @@ jobs:
         run: |
           set -euo pipefail
           cd xash-engine
-          bash scripts/gha/build_android.sh
+          GITHUB_WORKSPACE="$PWD" bash scripts/gha/build_android.sh
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
