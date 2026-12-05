@@ -38,7 +38,8 @@ struct OperatorPreview {
 struct WeaponPreview {
     WeaponId id;
     std::string_view displayName;
-    std::string_view modelPath;
+    std::string_view sourceAssetPath;
+    std::string_view runtimeModelPath;
 };
 
 struct LobbyPresentation {
@@ -47,7 +48,7 @@ struct LobbyPresentation {
     MatchMode selectedMode{MatchMode::Competitive};
     OperatorId selectedOperator{OperatorId::Terrorist};
     WeaponId selectedWeapon{WeaponId::Ak47};
-    std::string_view backgroundScene{"scenes/military_hangar"};
+    std::string_view backgroundSceneId{"military_hangar"};
     std::string_view playerName{"PLAYER"};
     int playerLevel{1};
     int credits{0};
@@ -77,9 +78,9 @@ inline constexpr std::array<OperatorPreview, 5> kOperatorPreviews{{
 }};
 
 inline constexpr std::array<WeaponPreview, 3> kWeaponPreviews{{
-    {WeaponId::Ak47, "AK-47", "models/v_ak47.mdl"},
-    {WeaponId::DesertEagle, "DESERT EAGLE", "models/v_deagle.mdl"},
-    {WeaponId::Knife, "KNIFE", "models/v_knife.mdl"}
+    {WeaponId::Ak47, "AK-47", "assets/imported_models/fps_ak_animated.glb", ""},
+    {WeaponId::DesertEagle, "DESERT EAGLE", "assets/imported_models/desert_eagle__first_person_animations.glb", ""},
+    {WeaponId::Knife, "KNIFE", "assets/imported_models/knife_animated.glb", ""}
 }};
 
 void initializeLobbyPresentation(LobbyPresentation& presentation) noexcept;
@@ -89,6 +90,7 @@ bool selectLobbyOperator(LobbyPresentation& presentation, OperatorId operatorId)
 bool selectLobbyWeapon(LobbyPresentation& presentation, WeaponId weaponId) noexcept;
 LobbyUiAction activateLobbyPrimaryAction(LobbyPresentation& presentation) noexcept;
 std::string_view operatorModelPath(OperatorId operatorId) noexcept;
+std::string_view weaponSourceAssetPath(WeaponId weaponId) noexcept;
 std::string_view weaponModelPath(WeaponId weaponId) noexcept;
 
 } // namespace anonstrike
