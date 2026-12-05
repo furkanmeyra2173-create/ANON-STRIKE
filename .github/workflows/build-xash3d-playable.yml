@@ -45,7 +45,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          curl -L --fail --retry 3 -o /tmp/ericw-tools.zip https://github.com/ericwa/ericw-tools/releases/download/v0.18.1/ericw-tools-v0.18.1-Linux.zip
+          curl -L --fail --retry 3 -o /tmp/ericw-tools-alpha11.zip https://github.com/ericwa/ericw-tools/releases/download/2.0.0-alpha11/ericw-tools-2.0.0-alpha11-Linux.zip
           mkdir -p /tmp/ericw-tools
           unzip -q /tmp/ericw-tools.zip -d /tmp/ericw-tools
           QBSP="$(find /tmp/ericw-tools -type f -name qbsp | head -n 1)"
