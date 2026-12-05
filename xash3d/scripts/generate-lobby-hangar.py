@@ -53,10 +53,10 @@ directory = b"".join(struct.pack("<III BB 2s 16s", *e) for e in entries)
 (OUT / "gfx.wad").write_bytes(b"WAD3" + struct.pack("<II", len(entries), table_offset) + payload + directory)
 
 def face(a, b, c, tex, sx=1, sy=1):
-    # Valve 220 texture axes for GoldSrc BSP30 compilation.
+    # Classic Quake/GoldSrc MAP texture projection syntax.
+    # The BSP30 compiler expects shifts, rotation, and scale after the texture name.
     return (f"( {a[0]} {a[1]} {a[2]} ) ( {b[0]} {b[1]} {b[2]} ) "
-            f"( {c[0]} {c[1]} {c[2]} ) {tex} "
-            f"[ 1 0 0 0 ] [ 0 -1 0 0 ] 0 {sx} {sy}")
+            f"( {c[0]} {c[1]} {c[2]} ) {tex} 0 0 0 {sx} {sy}")
 
 def box(x1, y1, z1, x2, y2, z2, tex):
     # Six outward-facing planes; standard Quake MAP face syntax.
