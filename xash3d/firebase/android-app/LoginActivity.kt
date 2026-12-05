@@ -30,7 +30,7 @@ class LoginActivity : AppCompatActivity() {
         if (!FirebaseApp.getApps(this).any { it.name == FirebaseApp.DEFAULT_APP_NAME }) {
             val options = FirebaseOptions.Builder()
                 .setApiKey("AIzaSyD1mST1FeMTjRdpFCa2rZQTN10xgerEPdQ")
-                .setApplicationId("1:419138378285:android:REPLACE_WITH_ANDROID_APP_ID")
+                .setApplicationId("1:419138378285:android:558dce5bb5296a766d76a4")
                 .setProjectId("anon-strike")
                 .setGcmSenderId("419138378285")
                 .setStorageBucket("anon-strike.firebasestorage.app")
